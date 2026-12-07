@@ -121,6 +121,8 @@ class Copilot:
     # ------------------------------------------------------------------ speaking
     async def _tts_audio(self, pcm: bytes):
         await self.hub.to_head_audio(pcm)
+        if self.session:
+            self.session.assistant_audio(pcm)  # so the recording has the assistant's voice too
         self.speaking_until = max(self.speaking_until, time.time()) + len(pcm) / 2 / config.TTS_RATE
 
     def say(self, hi: str, en: str, kind: str, code: str = "", request_id: str = "", extra: dict | None = None):
@@ -152,6 +154,8 @@ class Copilot:
             self.speak_task.cancel()
         await self.tts.cancel()
         await self.hub.to_head({"type": "tts_stop"})
+        if self.session:
+            self.session.assistant_cut()
         self.speaking_until = 0
         self.stats["barge_ins"] += 1
         cut = self.current_say or {}

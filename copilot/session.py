@@ -5,6 +5,8 @@ sessions/<id>/
   <role>_frames.csv            idx, t (session seconds, hub clock), hub_ms, phone_ms
   <role>.mp4                   built at stop from the exact timestamps (variable frame rate)
   mic.wav, mic_chunks.csv      wearer microphone (head phone)
+  assistant.wav                what the assistant said into the earphone, placed at the right time
+                               (cut where the wearer interrupted it)
   quality.csv                  one row per second per camera
   events.jsonl                 everything said, heard, noticed and verified
   meta.json                    settings, clock offsets, assistant on/off
@@ -90,6 +92,8 @@ class Session:
         self.mic_csv = csv.writer(open(self.dir / "mic_chunks.csv", "w", newline=""))
         self.mic_csv.writerow(["t", "bytes_before"])
         self.mic_bytes = 0
+        self.say_chunks: list[tuple[float, bytes]] = []   # (session t when sent to the phone, PCM16 24 kHz)
+        self.say_cuts: list[float] = []                    # session t of each barge-in / stop
         self.quality_f = open(self.dir / "quality.csv", "w", newline="")
         self.quality_w = None
         self.meta = {"id": self.id, "assistant_on": assistant_on, "t0_ms": self.t0_ms,
@@ -110,6 +114,38 @@ class Session:
         self.mic_csv.writerow([f"{self.t(hub_ms):.4f}", self.mic_bytes])
         self.mic_f.write(pcm)
         self.mic_bytes += len(pcm)
+
+    def assistant_audio(self, pcm: bytes):
+        self.say_chunks.append((self.t(), pcm))
+
+    def assistant_cut(self):
+        self.say_cuts.append(self.t())
+
+    def _build_assistant_wav(self):
+        """Rebuild what the earphone played: chunks play back-to-back from when they arrive, and stop at a cut."""
+        import numpy as np
+        import wave
+        if not self.say_chunks:
+            return
+        rate = config.TTS_RATE
+        total = int((self.meta["duration_s"] + 5) * rate)
+        out = np.zeros(total, np.int16)
+        play = 0.0
+        cuts = sorted(self.say_cuts)
+        for t, pcm in self.say_chunks:
+            a = np.frombuffer(pcm, np.int16)
+            if t > play + 0.25:          # a new utterance (not the continuation of the previous one)
+                play = t
+            start, end = play, play + len(a) / rate
+            cut = next((c for c in cuts if start - 0.05 <= c < end), None)
+            if cut is not None:
+                a = a[:max(0, int((cut - start) * rate))]
+            i = int(start * rate)
+            a = a[:max(0, total - i)]
+            out[i:i + len(a)] = a
+            play = end if cut is None else cut
+        with wave.open(str(self.dir / "assistant.wav"), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(out.tobytes())
 
     def quality(self, row: dict):
         if self.quality_w is None:
@@ -141,4 +177,5 @@ class Session:
                 subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(config.MIC_RATE),
                                 "-ac", "1", "-i", str(self.dir / "mic.pcm"), str(self.dir / "mic.wav")], check=False)
                 (self.dir / "mic.pcm").unlink(missing_ok=True)
+            self._build_assistant_wav()
         threading.Thread(target=finish, daemon=True).start()

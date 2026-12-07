@@ -68,6 +68,8 @@ On the dashboard:
 | `head.mp4`, `wrist.mp4` | video with each frame at its recorded time (variable frame rate) |
 | `frames/<role>/*.jpg`, `<role>_frames.csv` | every original frame, with session time, hub time and phone time |
 | `mic.wav`, `mic_chunks.csv` | wearer's microphone |
+| `assistant.wav` | what the assistant said in the earphone, at the moment it played, cut where the wearer interrupted |
+| `proof.mp4`, `proof.srt` | made by `tools/proof_video.py`: head and wrist side by side, wearer and assistant audio, subtitles for every line said, heard, fixed or labelled |
 | `quality.csv` | per second per camera: fps, brightness, sharpness, motion, blocked, hands visible, usable |
 | `events.jsonl` | every assistant utterance (Hindi + English), every wearer utterance, barge-ins, requests done/failed, answers turned into labels with the video span they describe, problem start/end |
 | `meta.json` | settings, clock offsets, final statistics |
@@ -83,12 +85,17 @@ uv run python tools/analyze.py --sync sessions/<id>
 ```
 
 ```bash
+uv run python tools/proof_video.py sessions/<without-session> sessions/<with-session>
+```
+
+```bash
 uv run python tools/bench_vision.py samples/head.jpg samples/wrist.jpg
 ```
 
 1. The first command compares the two recordings: usable % per camera, time with problems, requests done, time to fix, labels gained. The report is saved in `reports/`.
 2. `--sync` measures the true offset between the cameras, using the flashes.
-3. `bench_vision.py` compares OpenAI models on real frames: speed, tokens and cost.
+3. `proof_video.py` makes one video per session you can watch: both cameras, both voices, subtitles (turn them on in VLC or QuickTime).
+4. `bench_vision.py` compares OpenAI models on real frames: speed, tokens and cost.
 
 ## Testing without phones
 
