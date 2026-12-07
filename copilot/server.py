@@ -34,7 +34,7 @@ class Hub:
         self.latest: dict[str, bytes] = {}
         self.analyzers: dict[str, StreamAnalyzer] = {}
         self.dash_queues: set[asyncio.Queue] = set()
-        self.voice_role = "head"  # which phone has the mic + earphone (normally head; switchable for testing)
+        self.voice_role = "head"  # the phone with the mic + earphone
         self.copilot = Copilot(self)
 
     def dash(self, msg: dict):
@@ -68,14 +68,6 @@ class Hub:
                                                "mic": role == self.voice_role}))
             except Exception:
                 pass
-
-    async def set_voice(self, role: str):
-        """Move the mic + earphone to `role` and tell every phone."""
-        self.voice_role = role
-        log.info("voice phone: %s", role)
-        self.dash({"type": "voice_role", "role": role})
-        for r in list(self.phones):
-            await self.send_config(r)
 
     def analyzer(self, role: str) -> StreamAnalyzer:
         if role not in self.analyzers:
@@ -187,16 +179,8 @@ async def ws_phone(ws: WebSocket):
                     hub.clocks[role] = ClockSync()
                     pinger = asyncio.create_task(ping_loop())
                     log.info("phone connected: %s", role)
-                    # voice phone (mic + earphone): a phone that asks for it gets it; head is the default
-                    if d.get("voice") or (role == "head" and hub.voice_role not in hub.phones) \
-                            or (role != "head" and hub.voice_role == role):
-                        await hub.set_voice(role if d.get("voice") else "head")
-                    else:
-                        await hub.send_config(role)
+                    await hub.send_config(role)  # mic + earphone only on the head phone
                     hub.dash({"type": "phones", "phones": list(hub.phones)})
-                elif d["type"] == "voice" and role:
-                    await hub.set_voice(role if d.get("voice") else ("head" if role != "head" else
-                                        next((r for r in hub.phones if r != "head"), "head")))
                 elif d["type"] == "pong" and role:
                     hub.clocks[role].add(d["t0"], d["tp"], now_ms())
                 elif d["type"] == "log":

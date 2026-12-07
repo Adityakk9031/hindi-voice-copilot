@@ -65,6 +65,7 @@ class Copilot:
 
     def reset(self):
         """Fresh conversation state for a new session (connections and caches are kept)."""
+        self.last_answer = None
         self.monitor.issue_since.clear()
         with self.monitor.lock:
             self.monitor.hist.clear()  # a camera only counts once it sends frames in this session
@@ -170,6 +171,11 @@ class Copilot:
     def open_request(self, kind: str, code: str, hi: str, en: str, verify: str, alt_hi: str = "", span=None):
         rid = uuid.uuid4().hex[:8]
         now = self.t()
+        if kind == "correction" and code not in TEMPLATES and not verify.startswith("vision:") \
+                and self.monitor.check(verify, time.time() * 1000 - 3000):
+            # e.g. vision says "show the grip" but proposes "clear:wrist", which is already true:
+            # it would be marked done instantly. Let the next vision look decide instead.
+            verify = f"vision:{en}"
         self.open_req = {"id": rid, "kind": kind, "code": code, "hi": hi, "en": en, "alt_hi": alt_hi or hi,
                          "verify": verify, "asked_t": now, "asked_ms": time.time() * 1000, "attempts": 1,
                          "deadline": time.time() + (config.QUESTION_TIMEOUT_S if kind == "question" else config.REQUEST_TIMEOUT_S),
@@ -354,7 +360,18 @@ class Copilot:
         self.emit({**ev, "intent": res.get("intent"), "text_en": res.get("answer_en"), "labels": res.get("labels"),
                    "understand_latency_s": round(dt, 2)})
         intent = res.get("intent")
+        la = self.last_answer
+        if r and r["kind"] == "question" and self.open_req is not r and la and la["request_id"] == r["id"]:
+            # The wearer paused mid-answer ("उह…") and the rest arrived as a second turn while the first was
+            # being understood: add it to the same annotation, don't acknowledge twice.
+            self.emit({"type": "annotation_more", "request_id": r["id"], "answer_hi": text,
+                       "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},
+                       "answered_at": [round(t0, 2), round(t1, 2)]})
+            return
+        if r and r["kind"] == "question" and self.open_req is not r:
+            r = None  # that question was already closed (timed out) – treat as a fresh remark
         if r and r["kind"] == "question" and intent in ("answer", "other", "done"):
+            self.last_answer = {"request_id": r["id"], "t": time.time()}
             self.stats["answered"] += 1
             self.emit({"type": "annotation", "request_id": r["id"], "about": r["code"], "question_en": r["en"],
                        "answer_hi": text, "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},

@@ -63,7 +63,12 @@ def event_stats(ev):
     fix_times = [e["seconds_to_outcome"] for e in ev if e["type"] == "request_done"]
     vis = [e["latency_s"] for e in ev if e["type"] == "vision"]
     turn = [e["understand_latency_s"] for e in ev if e["type"] == "wearer" and e.get("understand_latency_s")]
-    labels = [e for e in ev if e["type"] == "annotation"]
+    labels = [dict(e) for e in ev if e["type"] == "annotation"]
+    for more in (e for e in ev if e["type"] == "annotation_more"):  # rest of an answer given after a pause
+        for a in labels:
+            if a["request_id"] == more["request_id"]:
+                a["answer_hi"] = f'{a.get("answer_hi", "")} {more.get("answer_hi", "")}'.strip()
+                a["answer_en"] = more.get("answer_en") or a.get("answer_en")
     return {
         "problems_started": c["issue_start"], "problem_seconds": dict(issue_secs.most_common()),
         "problem_seconds_total": sum(issue_secs.values()),

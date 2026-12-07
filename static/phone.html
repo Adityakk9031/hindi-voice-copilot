@@ -18,22 +18,19 @@
 <body>
 <h1>Co-pilot camera</h1>
 <div class="roles" id="roles">
-  <button onclick="start('head')">सिर / HEAD<br><small>camera (+ mic + earphones)</small></button>
+  <button onclick="start('head')">सिर / HEAD<br><small>camera + mic + earphones</small></button>
   <button onclick="start('wrist')">कलाई / WRIST<br><small>camera only</small></button>
 
 </div>
-<div style="margin-top:14px;font-size:18px"><label><input type="checkbox" id="voice" onchange="voiceChanged()" style="transform:scale(1.6);margin-right:10px">
-    Make THIS the voice phone (mic + earphone)<br><small>Normally leave unticked: HEAD is the voice phone. Tick on WRIST only to test.</small></label></div>
 <div id="status">Choose this phone's position</div>
 <div id="voiceinfo" style="font-size:20px;margin:8px 0;font-weight:bold"></div>
 <video id="v" playsinline muted></video>
 <div id="info"></div>
 <div id="flash"></div>
 <script>
-function voiceChanged(){ if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:'voice', voice: $('voice').checked})); }
 const $ = id => document.getElementById(id);
 const status = (t, cls) => { $('status').textContent = t; $('status').className = cls || ''; };
-let ws, role, voice = null, cfg = {w:640, h:480, fps:15, q:0.75, mic:false};
+let ws, role, cfg = {w:640, h:480, fps:15, q:0.75, mic:false};
 let audioCtx, playHead = 0, playing = [], sent = 0, skipped = 0, wakeLock;
 const nowMs = () => performance.timeOrigin + performance.now();
 
@@ -45,8 +42,6 @@ function packet(kind, ts, payload) {
 
 async function start(r) {
   role = r;
-  // ticked = this phone becomes the voice phone (mic + earphone). Unticked HEAD is still voice unless another phone took it.
-  voice = $('voice').checked ? true : null;
   $('roles').style.display = 'none';
   // Audio context must be created from a tap (browser rule); used for mic capture and speech playback.
   audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -61,7 +56,7 @@ function connect() {
   status('Connecting…');
   ws = new WebSocket(`wss://${location.host}/ws/phone`);
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => ws.send(JSON.stringify({type:'hello', role, voice}));
+  ws.onopen = () => ws.send(JSON.stringify({type:'hello', role}));
   ws.onclose = () => { status('Disconnected – retrying…', 'bad'); setTimeout(connect, 1500); };
   ws.onmessage = async ev => {
     if (typeof ev.data !== 'string') { playPcm(ev.data); return; }
@@ -90,7 +85,6 @@ async function startMedia() {
     } catch (e) { mediaStarted = false; report('CAMERA ERROR: ' + e.name + ' ' + e.message); return; }
   }
   status(`Connected: ${role.toUpperCase()}`, 'ok');
-  $('voice').checked = !!cfg.mic;   // tick shows which phone is the voice phone right now
   await setMic(!!cfg.mic);
 }
 // The mic is separate from the camera so the voice phone can change while running.
@@ -108,9 +102,9 @@ async function setMic(on) {
       micStream.getTracks().forEach(t => t.stop()); micStream = null;
       if (micNode) { micNode.disconnect(); micNode = null; }
       stopPlayback();
-      report('Camera only (voice is on the other phone)');
+      report('Camera only – voice is on HEAD');
     } else if (!on) {
-      report('Camera only (voice is on the other phone)');
+      report('Camera only – voice is on HEAD');
     }
   } catch (e) { report('MIC ERROR: ' + e.name + ' ' + e.message + ' – allow microphone for this site in Chrome'); }
   micBusy = false;
