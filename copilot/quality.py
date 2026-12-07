@@ -166,7 +166,9 @@ class Monitor:
     # ---------- current problems ----------
     def raw_issues(self) -> dict[str, dict]:
         out = {}
-        for role in ("head", "wrist"):
+        with self.lock:
+            roles = [r for r in ("head", "wrist") if r in self.hist]  # only cameras used in this session
+        for role in roles:
             if self.fps(role) < 3:
                 out[f"{role}_stream_lost"] = {"role": role, "urgent": True}
                 continue

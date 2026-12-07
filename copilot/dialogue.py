@@ -66,6 +66,8 @@ class Copilot:
     def reset(self):
         """Fresh conversation state for a new session (connections and caches are kept)."""
         self.monitor.issue_since.clear()
+        with self.monitor.lock:
+            self.monitor.hist.clear()  # a camera only counts once it sends frames in this session
         self.monitor.usable_s = {"head": 0.0, "wrist": 0.0, "both": 0.0}
         self.monitor.total_s = 0.0
         self.vad = VAD()
