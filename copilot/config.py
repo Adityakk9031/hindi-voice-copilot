@@ -61,6 +61,7 @@ BLOCKED_STD = _f("BLOCKED_STD", 14)
 BLUR_LAPLACIAN = _f("BLUR_LAPLACIAN", 60)
 SHAKE_MOTION = _f("SHAKE_MOTION", 28)        # mean abs frame difference, head cam
 FAST_HAND_SPEED = _f("FAST_HAND_SPEED", 1.6)  # normalised frame widths per second
+IDLE_HAND_SPEED = _f("IDLE_HAND_SPEED", 0.45)  # median hand speed below this = calm enough to ask a question
 
 # --- Dialogue pacing ("stay out of the way") ---
 ISSUE_PERSIST_S = _f("ISSUE_PERSIST_S", 3.0)       # a problem must last this long before we speak

@@ -34,6 +34,7 @@ class Hub:
         self.latest: dict[str, bytes] = {}
         self.analyzers: dict[str, StreamAnalyzer] = {}
         self.dash_queues: set[asyncio.Queue] = set()
+        self.voice_role = "head"  # which phone has the mic + earphone (normally head; switchable for testing)
         self.copilot = Copilot(self)
 
     def dash(self, msg: dict):
@@ -42,7 +43,8 @@ class Hub:
                 q.put_nowait(msg)
 
     async def to_head(self, msg: dict):
-        ws = self.phones.get("head")
+        """Control message to the voice phone (the one with the earphone – normally head)."""
+        ws = self.phones.get(self.voice_role)
         if ws:
             try:
                 await ws.send_text(json.dumps(msg))
@@ -50,7 +52,7 @@ class Hub:
                 pass
 
     async def to_head_audio(self, pcm: bytes):
-        ws = self.phones.get("head")
+        ws = self.phones.get(self.voice_role)
         if ws:
             try:
                 await ws.send_bytes(pcm)
@@ -165,12 +167,22 @@ async def ws_phone(ws: WebSocket):
                             pass
                     hub.phones[role] = ws
                     hub.clocks[role] = ClockSync()
+                    # voice phone (mic + earphone): a phone that asks for it gets it; otherwise head keeps it,
+                    # unless another connected phone was explicitly made the voice phone.
+                    if d.get("voice"):
+                        hub.voice_role = role
+                    elif role == "head" and hub.voice_role not in hub.phones:
+                        hub.voice_role = "head"
+                    elif role != "head" and hub.voice_role == role:
+                        hub.voice_role = "head"
+                    voice = hub.voice_role == role
                     pinger = asyncio.create_task(ping_loop())
                     await ws.send_text(json.dumps({"type": "config", "w": config.CAPTURE_W, "h": config.CAPTURE_H,
                                                    "fps": config.CAPTURE_FPS, "q": config.JPEG_QUALITY,
-                                                   "mic": role == "head"}))
+                                                   "mic": voice}))
                     hub.dash({"type": "phones", "phones": list(hub.phones)})
-                    log.info("phone connected: %s", role)
+                    log.info("phone connected: %s (voice phone: %s)", role, hub.voice_role)
+                    hub.dash({"type": "voice_role", "role": hub.voice_role})
                 elif d["type"] == "pong" and role:
                     hub.clocks[role].add(d["t0"], d["tp"], now_ms())
                 elif d["type"] == "log":
@@ -187,6 +199,8 @@ async def ws_phone(ws: WebSocket):
                     if hub.session:
                         hub.session.frame(role, payload, hub_ms, phone_ms)
                 elif kind == 2:
+                    if role != hub.voice_role:
+                        continue  # only the voice phone's mic is used
                     if hub.session:
                         hub.session.mic(payload, hub_ms)
                     await hub.copilot.mic(payload)

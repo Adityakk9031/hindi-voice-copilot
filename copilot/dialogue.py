@@ -265,7 +265,7 @@ class Copilot:
             return
         # scene-model suggestions: only during a natural pause, and never too often
         c = self.vision_candidate
-        if c and now - c["at"] < 15 and now - self.last_spoke >= config.NORMAL_GAP_S and self.monitor.hands_idle():
+        if c and now - c["at"] < 25 and now - self.last_spoke >= config.NORMAL_GAP_S and self.monitor.hands_idle():
             self.vision_candidate = None
             if c["kind"] == "question":
                 self.asked_about.append(c["about"])

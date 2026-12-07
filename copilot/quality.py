@@ -159,9 +159,23 @@ class Monitor:
                         best = max(best, math.hypot(hb["wx"] - ha["wx"], hb["wy"] - ha["wy"]) / dt)
         return best
 
-    def hands_idle(self, seconds: float = 3.0) -> bool:
-        """Hands still (a natural pause) – a good moment to ask a question."""
-        return self.hand_speed(seconds) < 0.25
+    def hands_idle(self, seconds: float = 2.0) -> bool:
+        """Hands calm (a natural pause) – a good moment to ask a question.
+        Uses the median hand speed, so detector jitter or one quick twitch doesn't block it."""
+        w = [m for m in self.window("head", seconds) if m["hands"]]
+        speeds = []
+        for a, b in zip(w, w[1:]):
+            dt = (b["t_ms"] - a["t_ms"]) / 1000
+            if dt <= 0:
+                continue
+            for ha in a["hands"]:
+                for hb in b["hands"]:
+                    if ha["label"] == hb["label"]:
+                        speeds.append(math.hypot(hb["wx"] - ha["wx"], hb["wy"] - ha["wy"]) / dt)
+        if not speeds:
+            return True  # no hands moving in view
+        speeds.sort()
+        return speeds[len(speeds) // 2] < config.IDLE_HAND_SPEED
 
     # ---------- current problems ----------
     def raw_issues(self) -> dict[str, dict]:
