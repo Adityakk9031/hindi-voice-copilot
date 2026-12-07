@@ -59,6 +59,24 @@ class Hub:
             except Exception:
                 pass
 
+    async def send_config(self, role: str):
+        ws = self.phones.get(role)
+        if ws:
+            try:
+                await ws.send_text(json.dumps({"type": "config", "w": config.CAPTURE_W, "h": config.CAPTURE_H,
+                                               "fps": config.CAPTURE_FPS, "q": config.JPEG_QUALITY,
+                                               "mic": role == self.voice_role}))
+            except Exception:
+                pass
+
+    async def set_voice(self, role: str):
+        """Move the mic + earphone to `role` and tell every phone."""
+        self.voice_role = role
+        log.info("voice phone: %s", role)
+        self.dash({"type": "voice_role", "role": role})
+        for r in list(self.phones):
+            await self.send_config(r)
+
     def analyzer(self, role: str) -> StreamAnalyzer:
         if role not in self.analyzers:
             self.analyzers[role] = StreamAnalyzer(role, lambda r, m, _img: self.copilot.monitor.add(r, m))
@@ -85,7 +103,7 @@ async def dashboard():
 
 @app.get("/phone")
 async def phone():
-    return FileResponse(STATIC / "phone.html")
+    return FileResponse(STATIC / "phone.html", headers={"Cache-Control": "no-store"})
 
 
 @app.get("/frame/{role}.jpg")
@@ -167,22 +185,18 @@ async def ws_phone(ws: WebSocket):
                             pass
                     hub.phones[role] = ws
                     hub.clocks[role] = ClockSync()
-                    # voice phone (mic + earphone): a phone that asks for it gets it; otherwise head keeps it,
-                    # unless another connected phone was explicitly made the voice phone.
-                    if d.get("voice"):
-                        hub.voice_role = role
-                    elif role == "head" and hub.voice_role not in hub.phones:
-                        hub.voice_role = "head"
-                    elif role != "head" and hub.voice_role == role:
-                        hub.voice_role = "head"
-                    voice = hub.voice_role == role
                     pinger = asyncio.create_task(ping_loop())
-                    await ws.send_text(json.dumps({"type": "config", "w": config.CAPTURE_W, "h": config.CAPTURE_H,
-                                                   "fps": config.CAPTURE_FPS, "q": config.JPEG_QUALITY,
-                                                   "mic": voice}))
+                    log.info("phone connected: %s", role)
+                    # voice phone (mic + earphone): a phone that asks for it gets it; head is the default
+                    if d.get("voice") or (role == "head" and hub.voice_role not in hub.phones) \
+                            or (role != "head" and hub.voice_role == role):
+                        await hub.set_voice(role if d.get("voice") else "head")
+                    else:
+                        await hub.send_config(role)
                     hub.dash({"type": "phones", "phones": list(hub.phones)})
-                    log.info("phone connected: %s (voice phone: %s)", role, hub.voice_role)
-                    hub.dash({"type": "voice_role", "role": hub.voice_role})
+                elif d["type"] == "voice" and role:
+                    await hub.set_voice(role if d.get("voice") else ("head" if role != "head" else
+                                        next((r for r in hub.phones if r != "head"), "head")))
                 elif d["type"] == "pong" and role:
                     hub.clocks[role].add(d["t0"], d["tp"], now_ms())
                 elif d["type"] == "log":

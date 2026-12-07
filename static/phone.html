@@ -20,14 +20,17 @@
 <div class="roles" id="roles">
   <button onclick="start('head')">सिर / HEAD<br><small>camera (+ mic + earphones)</small></button>
   <button onclick="start('wrist')">कलाई / WRIST<br><small>camera only</small></button>
-  <div style="margin-top:14px;font-size:18px"><label><input type="checkbox" id="voice" style="transform:scale(1.6);margin-right:10px">
-    Make THIS the voice phone (mic + earphone)<br><small>Normally leave unticked: HEAD is the voice phone. Tick on WRIST only to test.</small></label></div>
+
 </div>
+<div style="margin-top:14px;font-size:18px"><label><input type="checkbox" id="voice" onchange="voiceChanged()" style="transform:scale(1.6);margin-right:10px">
+    Make THIS the voice phone (mic + earphone)<br><small>Normally leave unticked: HEAD is the voice phone. Tick on WRIST only to test.</small></label></div>
 <div id="status">Choose this phone's position</div>
+<div id="voiceinfo" style="font-size:20px;margin:8px 0;font-weight:bold"></div>
 <video id="v" playsinline muted></video>
 <div id="info"></div>
 <div id="flash"></div>
 <script>
+function voiceChanged(){ if (ws && ws.readyState === 1) ws.send(JSON.stringify({type:'voice', voice: $('voice').checked})); }
 const $ = id => document.getElementById(id);
 const status = (t, cls) => { $('status').textContent = t; $('status').className = cls || ''; };
 let ws, role, voice = null, cfg = {w:640, h:480, fps:15, q:0.75, mic:false};
@@ -69,18 +72,48 @@ function connect() {
   };
 }
 
-let mediaStarted = false;
+let mediaStarted = false, micStream = null, micNode = null, micBusy = false;
+function report(msg) {            // show on the phone and send to the hub log
+  $('voiceinfo').textContent = msg;
+  try { ws && ws.readyState === 1 && ws.send(JSON.stringify({type:'log', msg})); } catch (e) {}
+}
 async function startMedia() {
-  if (mediaStarted) { status(`Connected: ${role.toUpperCase()}`, 'ok'); return; }
-  mediaStarted = true;
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { facingMode: {ideal:'environment'}, width:{ideal:cfg.w}, height:{ideal:cfg.h}, frameRate:{ideal:cfg.fps} },
-    audio: cfg.mic ? { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } : false,
-  });
-  const v = $('v'); v.srcObject = stream; await v.play();
+  if (!mediaStarted) {
+    mediaStarted = true;
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: {ideal:'environment'}, width:{ideal:cfg.w}, height:{ideal:cfg.h}, frameRate:{ideal:cfg.fps} },
+        audio: false,
+      });
+      const v = $('v'); v.srcObject = stream; await v.play();
+      startFrames(v);
+    } catch (e) { mediaStarted = false; report('CAMERA ERROR: ' + e.name + ' ' + e.message); return; }
+  }
   status(`Connected: ${role.toUpperCase()}`, 'ok');
-  startFrames(v);
-  if (cfg.mic) startMic(stream);
+  $('voice').checked = !!cfg.mic;   // tick shows which phone is the voice phone right now
+  await setMic(!!cfg.mic);
+}
+// The mic is separate from the camera so the voice phone can change while running.
+async function setMic(on) {
+  if (micBusy) return; micBusy = true;
+  try {
+    if (on && !micStream) {
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      micStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } });
+      micNode = await startMic(micStream);
+      const t = micStream.getAudioTracks()[0];
+      report('🎤 VOICE PHONE – mic ON (' + (t ? t.label || 'mic' : 'mic') + '), assistant speaks here');
+    } else if (!on && micStream) {
+      micStream.getTracks().forEach(t => t.stop()); micStream = null;
+      if (micNode) { micNode.disconnect(); micNode = null; }
+      stopPlayback();
+      report('Camera only (voice is on the other phone)');
+    } else if (!on) {
+      report('Camera only (voice is on the other phone)');
+    }
+  } catch (e) { report('MIC ERROR: ' + e.name + ' ' + e.message + ' – allow microphone for this site in Chrome'); }
+  micBusy = false;
 }
 
 function startFrames(v) {
@@ -125,6 +158,7 @@ async function startMic(stream) {
     }
   };
   src.connect(node);  // not connected to speakers: the wearer must not hear themselves
+  return node;
 }
 
 function playPcm(buf) {
