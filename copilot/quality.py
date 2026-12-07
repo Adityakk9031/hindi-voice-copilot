@@ -196,8 +196,14 @@ class Monitor:
                 out[f"{role}_dark"] = {"role": role, "urgent": True}
             elif f("bright") > 0.7:
                 out[f"{role}_bright"] = {"role": role, "urgent": False}
-            elif f("blurry") > 0.7:
+            elif role == "head" and f("blurry") > 0.7:
                 out[f"{role}_blurry"] = {"role": role, "urgent": False}
+            elif role != "head":
+                # a camera on a moving arm blurs whenever the arm moves – that is normal.
+                # Only a blur that stays for 6 s (smudged lens, bad focus) is worth saying.
+                w6 = self.window(role, 6)
+                if len(w6) > 20 and sum(1 for m in w6 if m["blurry"]) / len(w6) > 0.85:
+                    out[f"{role}_blurry"] = {"role": role, "urgent": False}
             if role == "head":
                 hands = sum(1 for m in w if m["hands"]) / len(w)
                 if hands < 0.2 and not f("blocked") > 0.7:

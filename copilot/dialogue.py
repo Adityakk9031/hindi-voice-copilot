@@ -48,7 +48,8 @@ PHRASES = {
     "snooze": ("ठीक है, बाद में।", "Okay, later."),
 }
 SNOOZE_WORDS = ("बाद में", "चुप", "रुको", "बस करो", "मत बोलो")
-REPEAT_WORDS = ("क्या", "दोबारा", "फिर से", "समझ नहीं")
+REPEAT_WORDS = ("दोबारा", "फिर से", "समझ नहीं", "क्या बोला", "क्या कहा", "सुनाई नहीं", "फिर बोलो")
+FILLERS = ("ठीक है", "ओके", "ok", "okay", "हाँ", "हां", "हम्म", "अच्छा", "हे", "जी")
 PRIORITY = ["wrist_stream_lost", "head_blocked", "wrist_blocked", "head_dark", "wrist_dark", "head_no_hands",
             "head_blurry", "wrist_blurry", "head_bright", "wrist_bright", "head_hands_low", "too_fast", "head_shaky"]
 
@@ -66,6 +67,10 @@ class Copilot:
     def reset(self):
         """Fresh conversation state for a new session (connections and caches are kept)."""
         self.last_answer = None
+        self.session_started = time.time()
+        self.last_prompt = 0.0      # last assistant-initiated correction/question (replies and acks don't count)
+        self.last_heard = 0.0       # last time the wearer finished speaking
+        self.known = []             # facts the wearer told us – the scene model must not ask them again
         self.monitor.issue_since.clear()
         with self.monitor.lock:
             self.monitor.hist.clear()  # a camera only counts once it sends frames in this session
@@ -181,6 +186,7 @@ class Copilot:
                          "deadline": time.time() + (config.QUESTION_TIMEOUT_S if kind == "question" else config.REQUEST_TIMEOUT_S),
                          "video_span": span or [round(max(0, now - 8), 2), round(now, 2)]}
         self.stats["questions" if kind == "question" else "requests"] += 1
+        self.last_prompt = time.time()
         self.say(hi, en, kind, code, rid, {"verify": verify, "video_span": self.open_req["video_span"]})
         if verify.startswith("vision:"):
             self.vision_check_now.set()
@@ -271,7 +277,17 @@ class Copilot:
             return
         # scene-model suggestions: only during a natural pause, and never too often
         c = self.vision_candidate
-        if c and now - c["at"] < 25 and now - self.last_spoke >= config.NORMAL_GAP_S and self.monitor.hands_idle():
+        if not c or now - c["at"] > 25:
+            return
+        quiet = now - self.last_spoke >= 6 and now - self.last_heard >= 6      # nobody is mid-conversation
+        if c["kind"] == "question":
+            # questions: never while the assistant just prompted; prefer a calm moment, but don't wait forever
+            since = now - max(self.last_prompt, self.session_started)
+            ok = quiet and since >= (10 if self.last_prompt == 0 else config.QUESTION_GAP_S) and \
+                (self.monitor.hands_idle() or since >= 2 * config.QUESTION_GAP_S)
+        else:
+            ok = quiet and now - self.last_prompt >= config.QUESTION_GAP_S
+        if ok:
             self.vision_candidate = None
             if c["kind"] == "question":
                 self.asked_about.append(c["about"])
@@ -291,7 +307,7 @@ class Copilot:
             r = self.open_req
             pending = {r["id"]: r["verify"][7:]} if r and r["verify"].startswith("vision:") else {}
             ctx = {"session_minute": round(self.t() / 60, 1), "already_said": self.said[-8:], "done": self.done[-10:],
-                   "asked_about": self.asked_about[-10:], "pending_verify": pending,
+                   "asked_about": self.asked_about[-10:], "wearer_told_us": self.known[-10:], "pending_verify": pending,
                    "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:]}
             res, dt = await self.brain.look(self.hub.latest.get("head"), self.hub.latest.get("wrist"), ctx)
             if not res:
@@ -336,6 +352,7 @@ class Copilot:
         t0 = self.speech_start_t if self.speech_start_t is not None else self.t()
         self.speech_start_t = None
         t1 = self.t()
+        self.last_heard = time.time()
         r = self.open_req
         ev = {"type": "wearer", "text_hi": text, "t": round(t0, 2), "t_end": round(t1, 2),
               "reply_to": r["id"] if r else None}
@@ -345,14 +362,16 @@ class Copilot:
             self.snooze_until = time.time() + config.SNOOZE_S
             self.say(*PHRASES["snooze"], kind="snooze_ack")
             return
-        if len(words) <= 3 and any(w in text for w in REPEAT_WORDS) and self.current_say:
+        bare = text.strip(" ?।.!,")
+        if self.current_say and len(words) <= 4 and (any(w in text for w in REPEAT_WORDS) or bare == "क्या"):
             self.emit({**ev, "intent": "repeat"})
             self.say(self.current_say["text_hi"], self.current_say["text_en"], "repeat", self.current_say.get("code", ""),
                      self.current_say.get("request_id", ""))
             return
         ctx = {"assistant_last_said": (self.current_say or {}).get("text_en"),
                "open_request": {"kind": r["kind"], "asked": r["en"]} if r else None,
-               "scene": {k: v for k, v in self.scene.items() if k != "history"}}
+               "scene": {k: v for k, v in self.scene.items() if k != "history"},
+               "recent_steps": self.scene.get("history", [])[-5:], "wearer_told_us": self.known[-5:]}
         res, dt = await self.brain.understand(text, ctx)
         if dt:
             self.stats["latency_turn"].append(round(dt, 2))
@@ -377,13 +396,23 @@ class Copilot:
                        "answer_hi": text, "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},
                        "video_span": r["video_span"], "answered_at": [round(t0, 2), round(t1, 2)]})
             self.close_request("answered")
+            if res.get("answer_en"):
+                self.known.append(f'{r["en"]} -> {res["answer_en"]}')
             self.say(*PHRASES["noted"], kind="ack")
+        elif intent == "answer" and not r and res.get("answer_en") and len(words) >= 3:
+            # the wearer explained something without being asked – just as valuable as an answered question
+            self.known.append(res["answer_en"])
+            self.emit({"type": "annotation", "request_id": None, "about": "volunteered", "question_en": None,
+                       "answer_hi": text, "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},
+                       "video_span": [round(max(0, t0 - 8), 2), round(t1, 2)], "answered_at": [round(t0, 2), round(t1, 2)]})
         elif intent == "done" and r:
             self.vision_check_now.set()  # wearer says it's done – check the video right away; words alone don't close it
         elif intent == "snooze":
             self.snooze_until = time.time() + config.SNOOZE_S
             self.say(*PHRASES["snooze"], kind="snooze_ack")
-        elif res.get("reply_hi"):
+        elif res.get("reply_hi") and (intent == "question" or
+                                      (len(words) >= 3 and text.strip(" ?।.!,").lower() not in FILLERS)):
+            # "ठीक है" / "ओके" / "हाँ" are the wearer acknowledging – answering them is just chatter
             self.say(res["reply_hi"], res.get("reply_en") or "", "reply")
 
     # ------------------------------------------------------------------ status

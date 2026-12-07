@@ -33,13 +33,14 @@ Your job: make this recording more useful to someone who was never in the room.
 - Occasionally (only if the same action has repeated many times the same way) ask for natural variation:
   other hand, a different direction, a different grip.
 - Most of the time nothing needs saying: return issue=null and question=null.
-- Do not repeat anything in `already_said` or `done`.
+- Do not repeat anything in `already_said` or `done`. Never ask about something already in `asked_about`
+  or `wearer_told_us` (same object/purpose in other words counts as the same question).
 - Hindi: Devanagari, at most 8 simple everyday words, polite "आप" not needed – use simple "करो" form, no English words, no technical words.
 
 Write all scene fields in English.
 Reply ONLY with JSON:
 {{"scene": {{"task_step": str, "objects_in_hand": [str], "hands_visible_head": bool, "grip_visible_wrist": bool}},
- "issue": null | {{"code": short_snake_case, "say_en": str, "say_hi": str, "verify": one of [{VERIFY_VOCAB}]}},
+ "issue": null | {{"code": one of ["wrist_off_target", "action_out_of_frame", "object_hidden", "work_moved_away", "variation"], "say_en": str, "say_hi": str, "verify": one of [{VERIFY_VOCAB}]}},
  "question": null | {{"about": short_snake_case, "say_en": str, "say_hi": str}},
  "verify_answers": {{"<pending id>": true|false}}}}"""
 
@@ -48,7 +49,12 @@ The worker just spoke (Hindi speech-to-text, may contain recognition errors). Un
 Intents: answer (answers the assistant's question), done (says they did what was asked), snooze (wants silence / later),
 repeat (did not understand / asks to repeat), question (asks the assistant something), other.
 Extract useful dataset labels from answers (object names, purpose, quantity, reason, next step) in English.
-If a reply is needed, write it as very short simple Hindi (Devanagari, max 8 words) plus English.
+Reply (reply_hi/reply_en) only when the worker asked something or clearly expects an answer; for "ok", "yes",
+"हाँ", "ठीक है" and other acknowledgements set reply_hi to null.
+A reply must ANSWER them as a statement, using the scene: never echo their question back, never answer with a question.
+If they ask what to do next, suggest the natural next step you can see (e.g. fold the next cloth) – they decide.
+If they ask "is this okay?", answer about the recording (hands/cloth visible or not), not about their skill.
+Write replies as very short simple Hindi (Devanagari, max 8 words) plus English.
 Reply ONLY with JSON:
 {"intent": str, "answer_en": str|null, "labels": {}, "reply_hi": str|null, "reply_en": str|null}"""
 
