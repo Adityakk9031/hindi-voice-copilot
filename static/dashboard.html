@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Co-pilot hub</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#0f1115; color:#e6e6e6; }
+  header { display:flex; gap:10px; align-items:center; padding:10px 14px; background:#181b22; flex-wrap:wrap; }
+  header b { font-size:16px; margin-right:8px; }
+  button { padding:8px 14px; border-radius:8px; border:0; background:#2d6cdf; color:#fff; font-size:14px; cursor:pointer; }
+  button.stop { background:#b33; } button.alt { background:#555; }
+  input { padding:7px; border-radius:6px; border:1px solid #444; background:#111; color:#eee; }
+  .pill { padding:3px 9px; border-radius:20px; background:#333; font-size:13px; }
+  .ok { background:#1d7a3a; } .bad { background:#a32020; } .warn { background:#9a6b00; }
+  main { display:grid; grid-template-columns: 1fr 1fr 420px; gap:10px; padding:10px; }
+  .cam { background:#000; border-radius:8px; overflow:hidden; position:relative; }
+  .cam img { width:100%; display:block; aspect-ratio: 4/3; object-fit:contain; }
+  .cam .lbl { position:absolute; top:6px; left:8px; font-weight:600; text-shadow:0 0 4px #000; }
+  .panel { background:#181b22; border-radius:8px; padding:10px; font-size:13px; }
+  #events { height: 70vh; overflow:auto; font-size:13px; }
+  .ev { padding:5px 6px; border-bottom:1px solid #262a33; }
+  .ev .t { color:#888; font-variant-numeric: tabular-nums; margin-right:6px; }
+  .assistant { color:#8ec5ff; } .wearer { color:#ffd27a; } .done { color:#6ee28a; } .fail { color:#ff7b7b; }
+  .issue { color:#aaa; } .barge { color:#ff9ef0; } .annotation { color:#c9a2ff; }
+  table { width:100%; border-collapse:collapse; } td { padding:3px 4px; border-bottom:1px solid #262a33; }
+  #partial { color:#ffd27a; min-height:18px; font-style:italic; }
+  #flash { position:fixed; inset:0; background:#fff; display:none; z-index:9; }
+</style>
+</head>
+<body>
+<header>
+  <b>Co-pilot hub</b>
+  <span id="phones" class="pill">phones: –</span>
+  <span id="sess" class="pill">no session</span>
+  <input id="label" placeholder="label e.g. tea-making" size="16">
+  <button onclick="startSess(true)">Start WITH assistant</button>
+  <button class="alt" onclick="startSess(false)">Start WITHOUT assistant</button>
+  <button class="stop" onclick="stopSess()">Stop</button>
+  <button class="alt" onclick="flash()" title="Point both cameras at this screen, then press: 3 white flashes let the analysis measure the real offset between the two feeds">Sync flash</button>
+</header>
+<main>
+  <div>
+    <div class="cam"><span class="lbl">HEAD</span><img id="img-head"></div>
+    <div class="panel" style="margin-top:10px"><table id="status"></table></div>
+  </div>
+  <div>
+    <div class="cam"><span class="lbl">WRIST</span><img id="img-wrist"></div>
+    <div class="panel" style="margin-top:10px">
+      <div><b>Open request:</b> <span id="req">–</span></div>
+      <div><b>Wearer is saying:</b> <span id="partial"></span></div>
+      <div style="margin-top:6px"><b>Scene:</b> <span id="scene">–</span></div>
+    </div>
+  </div>
+  <div class="panel"><b>Conversation &amp; events</b><div id="events"></div></div>
+</main>
+<div id="flash"></div>
+<script>
+const $ = id => document.getElementById(id);
+for (const r of ['head','wrist']) setInterval(() => { $('img-'+r).src = `/frame/${r}.jpg?${Date.now()}`; }, 200);
+
+function connect() {
+  const ws = new WebSocket(`wss://${location.host}/ws/dash`);
+  ws.onmessage = e => handle(JSON.parse(e.data));
+  ws.onclose = () => setTimeout(connect, 1000);
+}
+connect();
+fetch('/api/state').then(r => r.json()).then(s => { setPhones(s.phones); setSess(s.session); });
+
+function setPhones(p) { $('phones').textContent = 'phones: ' + (p.join(', ') || '–'); $('phones').className = 'pill ' + (p.includes('head') && p.includes('wrist') ? 'ok' : 'warn'); }
+function setSess(id) { $('sess').textContent = id || 'no session'; $('sess').className = 'pill ' + (id ? 'bad' : ''); }
+
+function handle(m) {
+  if (m.type === 'phones') setPhones(m.phones);
+  else if (m.type === 'session') setSess(m.id);
+  else if (m.type === 'partial') $('partial').textContent = m.text;
+  else if (m.type === 'status') showStatus(m.status);
+  else if (m.type === 'event') addEvent(m.event);
+}
+
+function showStatus(s) {
+  const rows = [
+    ['session time', s.t + ' s'], ['fps head / wrist', `${s.fps.head} / ${s.fps.wrist}`],
+    ['usable head / wrist / both', `${s.usable.head}% / ${s.usable.wrist}% / ${s.usable.both}%`],
+    ['problems now', s.issues.join(', ') || 'none'], ['speaking', s.speaking ? 'yes' : 'no'], ['snoozed', s.snoozed ? 'yes' : 'no'],
+    ['requests / done / failed', `${s.stats.requests} / ${s.stats.done} / ${s.stats.failed}`],
+    ['questions / answered', `${s.stats.questions} / ${s.stats.answered}`], ['barge-ins', s.stats.barge_ins],
+    ['vision p50 / turn p50', `${s.latency.vision_p50 ?? '–'} s / ${s.latency.turn_p50 ?? '–'} s`],
+    ['OpenAI', s.openai.enabled ? `${s.openai.calls} calls, $${s.openai.usd}` + (s.openai.last_error ? ' ⚠ ' + s.openai.last_error.slice(0,80) : '') : 'off'],
+    ['Speko', s.speko.enabled ? ((s.speko.stt_error || s.speko.tts_error) ? '⚠ ' + (s.speko.stt_error || s.speko.tts_error).slice(0,80) : 'ok') : 'off'],
+  ];
+  $('status').innerHTML = rows.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  $('req').textContent = s.open_request ? `[${s.open_request.kind}] ${s.open_request.en} (check: ${s.open_request.verify}, try ${s.open_request.attempts})` : '–';
+  const sc = s.scene || {};
+  $('scene').textContent = sc.task_step ? `${sc.task_step} | in hand: ${(sc.objects_in_hand||[]).join(', ')}` : '–';
+}
+
+const esc = x => String(x ?? '').replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function addEvent(e) {
+  e = Object.fromEntries(Object.entries(e).map(([k,v]) => [k, typeof v === 'string' ? esc(v) : v]));
+  let cls = '', txt = '';
+  switch (e.type) {
+    case 'assistant': cls = 'assistant'; txt = `🤖 ${e.text_hi}  <small>(${e.text_en})</small>`; break;
+    case 'wearer': cls = 'wearer'; txt = `🧑 ${e.text_hi} <small>${e.intent ? '[' + e.intent + ']' : ''} ${e.text_en || ''}</small>`; break;
+    case 'request_done': cls = 'done'; txt = `✔ done: ${e.code} in ${e.seconds_to_outcome}s ${e.verified_by ? '(by ' + e.verified_by + ')' : ''}`; break;
+    case 'request_failed': cls = 'fail'; txt = `✘ not done: ${e.code}`; break;
+    case 'request_unanswered': cls = 'fail'; txt = `✘ no answer: ${e.code}`; break;
+    case 'request_answered': cls = 'done'; txt = `✔ answered: ${e.code}`; break;
+    case 'barge_in': cls = 'barge'; txt = `✋ wearer cut in (stopped: ${e.interrupted_text_en || ''})`; break;
+    case 'annotation': cls = 'annotation'; txt = `🏷 ${e.about}: ${e.answer_en || e.answer_hi} → video ${e.video_span}`; break;
+    case 'issue_start': cls = 'issue'; txt = `⚠ ${e.code}`; break;
+    case 'issue_end': cls = 'issue'; txt = `○ ${e.code} ended`; break;
+    case 'vision': cls = 'issue'; txt = `👁 ${e.scene?.task_step || ''} (${e.latency_s}s)`; break;
+    default: txt = e.type;
+  }
+  const d = document.createElement('div'); d.className = 'ev ' + cls;
+  d.innerHTML = `<span class="t">${(e.t ?? 0).toFixed(1)}</span>${txt}`;
+  const box = $('events'); box.prepend(d);
+  while (box.children.length > 300) box.lastChild.remove();
+}
+
+async function startSess(assistant) {
+  const r = await fetch('/api/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({assistant, label: $('label').value})});
+  const j = await r.json(); if (j.error) alert(j.error); $('events').innerHTML = '';
+}
+async function stopSess() { const j = await (await fetch('/api/stop', {method:'POST'})).json(); if (j.dir) alert('Saved: ' + j.dir + '\nusable: ' + JSON.stringify(j.usable)); }
+async function flash() {
+  for (let i = 0; i < 3; i++) { $('flash').style.display = 'block'; await new Promise(r => setTimeout(r, 250)); $('flash').style.display = 'none'; await new Promise(r => setTimeout(r, 750)); }
+}
+</script>
+</body>
+</html>

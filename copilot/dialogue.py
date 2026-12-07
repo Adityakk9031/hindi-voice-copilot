@@ -1,0 +1,384 @@
+"""The co-pilot: decides what to say and when, checks that requests were carried out, logs everything.
+
+Inputs: fast checks (Monitor), scene model (Brain.look), wearer speech (VAD -> Speko STT -> Brain.understand).
+Outputs: Hindi speech to the head phone's earphones, events.jsonl, dashboard updates.
+"""
+import asyncio
+import logging
+import time
+import uuid
+
+from . import config
+from .brain import Brain
+from .quality import Monitor
+from .voice import VAD, SpekoSTT, SpekoTTS, cache_path
+
+log = logging.getLogger("copilot")
+
+# code: (hindi, english, verify, alternative hindi for the second attempt)
+TEMPLATES = {
+    "head_no_hands": ("हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।", "I can't see your hands. Lower your head a little.",
+                      "hands_visible:head", "सिर नीचे करो, हाथ सामने रखो।"),
+    "head_hands_low": ("सिर थोड़ा और नीचे करो।", "Lower your head a bit more.",
+                       "hands_center:head", "हाथ कैमरे के बीच में रखो।"),
+    "wrist_blocked": ("कलाई वाला कैमरा ढका है। खोल दो।", "The wrist camera is covered. Uncover it.",
+                      "clear:wrist", "कलाई के फोन के सामने से कपड़ा हटाओ।"),
+    "head_blocked": ("सिर वाला कैमरा ढका है। खोल दो।", "The head camera is covered. Uncover it.",
+                     "clear:head", "सिर के फोन के सामने से हटाओ।"),
+    "head_dark": ("यहाँ अंधेरा है। रोशनी में करो।", "It is too dark. Move to the light.", "light_ok:head",
+                  "बत्ती जला दो या उजाले में आओ।"),
+    "wrist_dark": ("हाथ पर अंधेरा है। रोशनी में करो।", "The wrist view is too dark.", "light_ok:wrist",
+                   "हाथ को उजाले की तरफ रखो।"),
+    "head_bright": ("बहुत तेज़ रोशनी है। थोड़ा मुड़ो।", "Too much light. Turn a little.", "light_ok:head",
+                    "धूप से थोड़ा हटो।"),
+    "wrist_bright": ("हाथ पर बहुत तेज़ रोशनी है।", "Too much light on the wrist view.", "light_ok:wrist",
+                     "हाथ को धूप से थोड़ा हटाओ।"),
+    "head_blurry": ("सिर वाला कैमरा धुंधला है। साफ करो।", "Head camera is blurry. Wipe it.", "sharp:head",
+                    "सिर के फोन का कैमरा कपड़े से पोंछो।"),
+    "wrist_blurry": ("कलाई वाला कैमरा धुंधला है। साफ करो।", "Wrist camera is blurry. Wipe it.", "sharp:wrist",
+                     "कलाई के फोन का कैमरा पोंछो।"),
+    "head_shaky": ("सिर धीरे घुमाओ।", "Move your head slowly.", "steady:head", "सिर को थोड़ा स्थिर रखो।"),
+    "too_fast": ("थोड़ा धीरे करो।", "Do it a little slower.", "slow", "आराम से, धीरे धीरे करो।"),
+    "wrist_stream_lost": ("कलाई वाला फोन बंद हो गया।", "The wrist phone stopped.", "stream_ok:wrist",
+                          "कलाई वाला फोन देखो, चालू करो।"),
+}
+PHRASES = {
+    "ack": ("बढ़िया, धन्यवाद।", "Great, thank you."),
+    "noted": ("ठीक है, समझ गया।", "Okay, got it."),
+    "snooze": ("ठीक है, बाद में।", "Okay, later."),
+}
+SNOOZE_WORDS = ("बाद में", "चुप", "रुको", "बस करो", "मत बोलो")
+REPEAT_WORDS = ("क्या", "दोबारा", "फिर से", "समझ नहीं")
+PRIORITY = ["wrist_stream_lost", "head_blocked", "wrist_blocked", "head_dark", "wrist_dark", "head_no_hands",
+            "head_blurry", "wrist_blurry", "head_bright", "wrist_bright", "head_hands_low", "too_fast", "head_shaky"]
+
+
+class Copilot:
+    def __init__(self, hub):
+        self.hub = hub
+        self.monitor = Monitor()
+        self.brain = Brain()
+        self.voice_on = bool(config.SPEKO_API_KEY)
+        self.tts = SpekoTTS(self._tts_audio)
+        self.stt = SpekoSTT(self._stt_partial, self._stt_final)
+        self.reset()
+
+    def reset(self):
+        """Fresh conversation state for a new session (connections and caches are kept)."""
+        self.monitor.issue_since.clear()
+        self.monitor.usable_s = {"head": 0.0, "wrist": 0.0, "both": 0.0}
+        self.monitor.total_s = 0.0
+        self.vad = VAD()
+        self.speaking_until = 0.0
+        self.speak_task: asyncio.Task | None = None
+        self.current_say: dict | None = None
+        self.open_req: dict | None = None
+        self.last_spoke = 0.0
+        self.last_urgent = 0.0
+        self.snooze_until = 0.0
+        self.code_cooldown: dict[str, float] = {}
+        self.said: list[str] = []
+        self.done: list[str] = []
+        self.asked_about: list[str] = []
+        self.scene: dict = {}
+        self.vision_candidate: dict | None = None
+        self.vision_check_now = asyncio.Event()
+        self.speech_start_t: float | None = None
+        self.last_issue_set: set[str] = set()
+        self.issue_started: dict[str, float] = {}
+        self.stats = {"requests": 0, "done": 0, "failed": 0, "questions": 0, "answered": 0, "barge_ins": 0,
+                      "latency_vision": [], "latency_turn": []}
+
+    # ------------------------------------------------------------------ helpers
+    @property
+    def session(self):
+        return self.hub.session
+
+    @property
+    def assistant_on(self) -> bool:
+        return self.session is not None and self.session.assistant_on
+
+    def t(self) -> float:
+        return self.session.t() if self.session else 0.0
+
+    def speaking(self) -> bool:
+        return time.time() < self.speaking_until or (self.speak_task is not None and not self.speak_task.done())
+
+    def emit(self, ev: dict):
+        ev.setdefault("t", round(self.t(), 2))
+        if self.session:
+            self.session.event(ev)
+        self.hub.dash({"type": "event", "event": ev})
+
+    # ------------------------------------------------------------------ speaking
+    async def _tts_audio(self, pcm: bytes):
+        await self.hub.to_head_audio(pcm)
+        self.speaking_until = max(self.speaking_until, time.time()) + len(pcm) / 2 / config.TTS_RATE
+
+    def say(self, hi: str, en: str, kind: str, code: str = "", request_id: str = "", extra: dict | None = None):
+        """Speak (non-blocking). Everything said is logged with its time, even when voice is off."""
+        ev = {"type": "assistant", "kind": kind, "code": code, "text_hi": hi, "text_en": en,
+              "request_id": request_id, **(extra or {})}
+        self.current_say = ev
+        self.last_spoke = time.time()
+        self.said = (self.said + [en])[-12:]
+        self.emit(ev)
+        if self.voice_on:
+            self.speak_task = asyncio.create_task(self._speak(hi))
+
+    async def _speak(self, hi: str):
+        self.speaking_until = time.time() + 0.3
+        cached = cache_path(hi)
+        if cached.exists():
+            pcm = cached.read_bytes()
+            for i in range(0, len(pcm), 9600):
+                await self._tts_audio(pcm[i:i + 9600])
+        else:
+            await self.tts.speak(hi)
+
+    async def barge_in(self):
+        """Wearer started talking over the assistant: stop at once."""
+        if not self.speaking():
+            return
+        if self.speak_task and not self.speak_task.done():
+            self.speak_task.cancel()
+        await self.tts.cancel()
+        await self.hub.to_head({"type": "tts_stop"})
+        self.speaking_until = 0
+        self.stats["barge_ins"] += 1
+        cut = self.current_say or {}
+        self.emit({"type": "barge_in", "interrupted_text_en": cut.get("text_en"), "request_id": cut.get("request_id")})
+
+    async def prerender(self):
+        """Render all fixed Hindi phrases once, so common corrections play instantly and cost nothing."""
+        if not self.voice_on:
+            return
+        texts = [v[0] for v in TEMPLATES.values()] + [v[3] for v in TEMPLATES.values()] + [v[0] for v in PHRASES.values()]
+        cache = config.CACHE_DIR / "tts"
+        cache.mkdir(parents=True, exist_ok=True)
+        for txt in texts:
+            p = cache_path(txt)
+            if not p.exists():
+                pcm = await self.tts.synth_bytes(txt)
+                if pcm:
+                    p.write_bytes(pcm)
+        log.info("TTS cache ready (%d phrases). last error: %s", len(texts), self.tts.last_error or "none")
+
+    # ------------------------------------------------------------------ requests
+    def open_request(self, kind: str, code: str, hi: str, en: str, verify: str, alt_hi: str = "", span=None):
+        rid = uuid.uuid4().hex[:8]
+        now = self.t()
+        self.open_req = {"id": rid, "kind": kind, "code": code, "hi": hi, "en": en, "alt_hi": alt_hi or hi,
+                         "verify": verify, "asked_t": now, "asked_ms": time.time() * 1000, "attempts": 1,
+                         "deadline": time.time() + (config.QUESTION_TIMEOUT_S if kind == "question" else config.REQUEST_TIMEOUT_S),
+                         "video_span": span or [round(max(0, now - 8), 2), round(now, 2)]}
+        self.stats["questions" if kind == "question" else "requests"] += 1
+        self.say(hi, en, kind, code, rid, {"verify": verify, "video_span": self.open_req["video_span"]})
+        if verify.startswith("vision:"):
+            self.vision_check_now.set()
+
+    def close_request(self, outcome: str, **extra):
+        r = self.open_req
+        if not r:
+            return
+        self.open_req = None
+        took = round(self.t() - r["asked_t"], 2)
+        self.code_cooldown[r["code"]] = time.time() + (90 if outcome == "done" else 60)
+        if outcome == "done" and r["kind"] != "question":
+            self.done.append(r["en"])
+            self.stats["done"] += 1
+        elif outcome == "failed":
+            self.stats["failed"] += 1
+        self.emit({"type": f"request_{outcome}", "request_id": r["id"], "code": r["code"], "kind": r["kind"],
+                   "verify": r["verify"], "seconds_to_outcome": took, "attempts": r["attempts"], **extra})
+
+    def _tick_request(self):
+        r = self.open_req
+        if r is None or self.speaking():
+            return
+        v = r["verify"]
+        if r["kind"] != "question" and not v.startswith("vision:") and self.monitor.check(v, r["asked_ms"]):
+            self.close_request("done")
+            self.say(*PHRASES["ack"], kind="ack", request_id=r["id"])
+            return
+        if time.time() > r["deadline"]:
+            if r["attempts"] < 2 and r["kind"] != "question":
+                r["attempts"] += 1
+                r["deadline"] = time.time() + config.REQUEST_TIMEOUT_S
+                r["asked_ms"] = time.time() * 1000
+                self.say(r["alt_hi"], r["en"], "reminder", r["code"], r["id"])
+            else:
+                self.close_request("failed" if r["kind"] != "question" else "unanswered")
+
+    # ------------------------------------------------------------------ main loops
+    async def run(self):
+        asyncio.create_task(self.prerender())
+        asyncio.create_task(self.vision_loop())
+        next_sec = time.time() + 1
+        while True:
+            await asyncio.sleep(0.25)
+            try:
+                if self.session is None:
+                    next_sec = time.time() + 1
+                    continue
+                if time.time() >= next_sec:
+                    next_sec = max(next_sec + 1, time.time() + 0.5)
+                    for row in self.monitor.second_rows(self.t()):
+                        self.session.quality(row)
+                    self._log_issue_changes()
+                    self.hub.dash({"type": "status", "status": self.status()})
+                if self.assistant_on:
+                    self._tick_request()
+                    self._maybe_speak()
+            except Exception:
+                log.exception("tick failed")
+
+    def _log_issue_changes(self):
+        """Every problem's start and end goes into the log – also in sessions without the assistant."""
+        now_issues = self.monitor.issues()
+        cur = set(now_issues)
+        for k in cur - self.last_issue_set:
+            self.issue_started[k] = self.t() - now_issues[k]["duration"]
+            self.emit({"type": "issue_start", "code": k, "t": round(self.issue_started[k], 2)})
+        for k in self.last_issue_set - cur:
+            st = self.issue_started.pop(k, self.t())
+            self.emit({"type": "issue_end", "code": k, "video_span": [round(st, 2), round(self.t(), 2)]})
+        self.last_issue_set = cur
+
+    def _maybe_speak(self):
+        if self.open_req or self.speaking() or time.time() < self.snooze_until or self.speech_start_t is not None:
+            return
+        now = time.time()
+        issues = self.monitor.issues()
+        for code in PRIORITY:
+            if code not in issues or code not in TEMPLATES or self.code_cooldown.get(code, 0) > now:
+                continue
+            urgent = issues[code]["urgent"]
+            gap = config.URGENT_GAP_S if urgent else config.NORMAL_GAP_S
+            if now - self.last_spoke < gap:
+                continue
+            hi, en, verify, alt = TEMPLATES[code]
+            st = self.issue_started.get(code, self.t())
+            self.open_request("correction", code, hi, en, verify, alt, span=[round(st, 2), round(self.t(), 2)])
+            return
+        # scene-model suggestions: only during a natural pause, and never too often
+        c = self.vision_candidate
+        if c and now - c["at"] < 15 and now - self.last_spoke >= config.NORMAL_GAP_S and self.monitor.hands_idle():
+            self.vision_candidate = None
+            if c["kind"] == "question":
+                self.asked_about.append(c["about"])
+                self.open_request("question", c["about"], c["say_hi"], c["say_en"], "answer")
+            else:
+                self.open_request("correction", c["code"], c["say_hi"], c["say_en"], c["verify"])
+
+    async def vision_loop(self):
+        while True:
+            try:
+                await asyncio.wait_for(self.vision_check_now.wait(), timeout=config.VISION_INTERVAL_S)
+            except asyncio.TimeoutError:
+                pass
+            self.vision_check_now.clear()
+            if not (self.assistant_on and self.brain.enabled):
+                continue
+            r = self.open_req
+            pending = {r["id"]: r["verify"][7:]} if r and r["verify"].startswith("vision:") else {}
+            ctx = {"session_minute": round(self.t() / 60, 1), "already_said": self.said[-8:], "done": self.done[-10:],
+                   "asked_about": self.asked_about[-10:], "pending_verify": pending,
+                   "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:]}
+            res, dt = await self.brain.look(self.hub.latest.get("head"), self.hub.latest.get("wrist"), ctx)
+            if not res:
+                continue
+            self.stats["latency_vision"].append(round(dt, 2))
+            scene = res.get("scene") or {}
+            hist = (self.scene.get("history", []) + [scene.get("task_step", "")])[-20:]
+            self.scene = {**scene, "history": hist}
+            self.emit({"type": "vision", "latency_s": round(dt, 2), "scene": scene,
+                       "issue": res.get("issue"), "question": res.get("question")})
+            answers = res.get("verify_answers") or {}
+            if r and self.open_req is r and answers.get(r["id"]) is True:
+                self.close_request("done", verified_by="vision")
+                self.say(*PHRASES["ack"], kind="ack", request_id=r["id"])
+                continue
+            iss, q = res.get("issue"), res.get("question")
+            if iss and iss.get("say_hi") and iss.get("code") not in self.code_cooldown:
+                self.vision_candidate = {"kind": "correction", "at": time.time(), **iss,
+                                         "verify": iss.get("verify") or "vision:Was the request carried out?"}
+            elif q and q.get("say_hi") and q.get("about") not in self.asked_about:
+                self.vision_candidate = {"kind": "question", "at": time.time(), **q}
+
+    # ------------------------------------------------------------------ listening
+    async def mic(self, pcm: bytes):
+        if not (self.assistant_on and self.voice_on):
+            return
+        for kind, data in self.vad.feed(pcm):
+            if kind == "voiced" and data >= config.BARGE_IN_MS and self.speaking():
+                await self.barge_in()
+            elif kind == "start":
+                self.speech_start_t = self.t() - len(data) / 2 / config.MIC_RATE
+                await self.stt.audio(data)
+            elif kind == "audio":
+                await self.stt.audio(data)
+            elif kind == "end":
+                asyncio.create_task(self.stt.end_turn())
+
+    async def _stt_partial(self, text: str):
+        self.hub.dash({"type": "partial", "text": text})
+
+    async def _stt_final(self, text: str):
+        t0 = self.speech_start_t if self.speech_start_t is not None else self.t()
+        self.speech_start_t = None
+        t1 = self.t()
+        r = self.open_req
+        ev = {"type": "wearer", "text_hi": text, "t": round(t0, 2), "t_end": round(t1, 2),
+              "reply_to": r["id"] if r else None}
+        words = text.strip().split()
+        if any(w in text for w in SNOOZE_WORDS):
+            self.emit({**ev, "intent": "snooze"})
+            self.snooze_until = time.time() + config.SNOOZE_S
+            self.say(*PHRASES["snooze"], kind="snooze_ack")
+            return
+        if len(words) <= 3 and any(w in text for w in REPEAT_WORDS) and self.current_say:
+            self.emit({**ev, "intent": "repeat"})
+            self.say(self.current_say["text_hi"], self.current_say["text_en"], "repeat", self.current_say.get("code", ""),
+                     self.current_say.get("request_id", ""))
+            return
+        ctx = {"assistant_last_said": (self.current_say or {}).get("text_en"),
+               "open_request": {"kind": r["kind"], "asked": r["en"]} if r else None,
+               "scene": {k: v for k, v in self.scene.items() if k != "history"}}
+        res, dt = await self.brain.understand(text, ctx)
+        if dt:
+            self.stats["latency_turn"].append(round(dt, 2))
+        res = res or {"intent": "answer" if r and r["kind"] == "question" else "other"}
+        self.emit({**ev, "intent": res.get("intent"), "text_en": res.get("answer_en"), "labels": res.get("labels"),
+                   "understand_latency_s": round(dt, 2)})
+        intent = res.get("intent")
+        if r and r["kind"] == "question" and intent in ("answer", "other", "done"):
+            self.stats["answered"] += 1
+            self.emit({"type": "annotation", "request_id": r["id"], "about": r["code"], "question_en": r["en"],
+                       "answer_hi": text, "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},
+                       "video_span": r["video_span"], "answered_at": [round(t0, 2), round(t1, 2)]})
+            self.close_request("answered")
+            self.say(*PHRASES["noted"], kind="ack")
+        elif intent == "done" and r:
+            self.vision_check_now.set()  # wearer says it's done – check the video right away; words alone don't close it
+        elif intent == "snooze":
+            self.snooze_until = time.time() + config.SNOOZE_S
+            self.say(*PHRASES["snooze"], kind="snooze_ack")
+        elif res.get("reply_hi"):
+            self.say(res["reply_hi"], res.get("reply_en") or "", "reply")
+
+    # ------------------------------------------------------------------ status
+    def status(self) -> dict:
+        r = self.open_req
+        lv, lt = self.stats["latency_vision"], self.stats["latency_turn"]
+        return {
+            "t": round(self.t(), 1), "assistant_on": self.assistant_on, "speaking": self.speaking(),
+            "snoozed": time.time() < self.snooze_until, "open_request": {k: r[k] for k in ("id", "kind", "code", "en", "verify", "attempts")} if r else None,
+            "issues": list(self.monitor.issues().keys()), "usable": self.monitor.summary(),
+            "fps": {k: round(self.monitor.fps(k), 1) for k in ("head", "wrist")},
+            "scene": {k: v for k, v in self.scene.items() if k != "history"},
+            "stats": {k: v for k, v in self.stats.items() if not k.startswith("latency")},
+            "latency": {"vision_p50": sorted(lv)[len(lv) // 2] if lv else None, "turn_p50": sorted(lt)[len(lt) // 2] if lt else None},
+            "openai": {**self.brain.usage, "usd": round(self.brain.cost_usd(), 4), "enabled": self.brain.enabled, "last_error": self.brain.last_error},
+            "speko": {"enabled": self.voice_on, "stt_error": self.stt.last_error, "tts_error": self.tts.last_error, "stt_route": self.stt.route},
+        }

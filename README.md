@@ -1,0 +1,122 @@
+# Voice co-pilot for live data collection
+
+A Mac hub that watches a head camera and a wrist camera (two Android phones) while someone records manual work for robot learning. It notices when the footage is getting worse, tells the wearer in short Hindi what to change, asks about what the cameras can't see, checks that each request was carried out, and saves every exchange with timestamps next to the video.
+
+Design notes and reasoning: [PLAN.md](PLAN.md).
+
+## How it fits together
+
+```
+Head phone (Chrome): camera + mic + wired earphones ─┐
+Wrist phone (Chrome): camera ────────────────────────┤  WebSocket over the same Wi-Fi, frames timestamped on each phone
+                                                     ▼
+Mac hub  (python -m copilot)
+  clock.py     per-phone clock sync → one session clock for all streams
+  session.py   frames + timestamps, mic audio, quality.csv, events.jsonl, MP4s built at stop
+  quality.py   layer 1: every frame – hands (MediaPipe), blur, darkness, blocked lens, shake, speed, dropped stream
+  brain.py     layer 2/3: OpenAI gpt-6-luna – scene understanding every ~6 s; understanding the wearer's replies
+  voice.py     VAD on the Mac (barge-in, end of turn) + Speko streaming STT/TTS in Hindi
+  dialogue.py  what to say and when, one open request at a time, follow-through checks, logging
+  server.py    HTTPS + WebSockets, dashboard API
+```
+
+## Setup (once)
+
+Requirements: macOS, [uv](https://docs.astral.sh/uv/), ffmpeg (`brew install ffmpeg`), two Android phones with Chrome, wired earphones with a mic.
+
+```bash
+uv sync
+```
+
+```bash
+mkdir -p models && curl -L -o models/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task
+```
+
+Create `.env` in the project folder:
+
+```
+OPENAI_API_KEY=sk-...
+SPEKO_API_KEY=sk_speko_...
+```
+
+Without keys the hub still records and runs the fast checks. It logs what it would say, but nothing is spoken and nothing is sent to a vision model.
+
+## Run
+
+```bash
+uv run python -m copilot
+```
+
+It prints two addresses:
+
+1. **Dashboard** on the Mac: `https://localhost:8443/`
+2. **Phones** (same Wi-Fi): `https://<mac-ip>:8443/phone`. Chrome warns about the self-signed certificate: tap *Advanced → Proceed*.
+
+On each phone, tap **HEAD** or **WRIST** and allow the camera (and the mic on the head phone). Plug the earphones into the head phone. Keep both screens on; the page asks Chrome to stop them sleeping.
+
+Mount the phones: the head phone on a head strap, tilted down so both hands are in view; the wrist phone on the forearm, looking at the fingers.
+
+On the dashboard:
+- **Start WITH assistant** or **Start WITHOUT assistant**. "Without" records and measures everything but never speaks, which gives the baseline for comparison.
+- **Sync flash**: point both cameras at the Mac screen and press it. The three white flashes let `tools/analyze.py --sync` measure the real offset between the two feeds.
+- **Stop**: saves everything to `sessions/<id>/` and builds the MP4s.
+
+## What gets saved
+
+| File | Contents |
+|---|---|
+| `head.mp4`, `wrist.mp4` | video with each frame at its recorded time (variable frame rate) |
+| `frames/<role>/*.jpg`, `<role>_frames.csv` | every original frame, with session time, hub time and phone time |
+| `mic.wav`, `mic_chunks.csv` | wearer's microphone |
+| `quality.csv` | per second per camera: fps, brightness, sharpness, motion, blocked, hands visible, usable |
+| `events.jsonl` | every assistant utterance (Hindi + English), every wearer utterance, barge-ins, requests done/failed, answers turned into labels with the video span they describe, problem start/end |
+| `meta.json` | settings, clock offsets, final statistics |
+
+## Measuring ("Prove")
+
+```bash
+uv run python tools/analyze.py sessions/<without-session> sessions/<with-session>
+```
+
+```bash
+uv run python tools/analyze.py --sync sessions/<id>
+```
+
+```bash
+uv run python tools/bench_vision.py samples/head.jpg samples/wrist.jpg
+```
+
+1. The first command compares the two recordings: usable % per camera, time with problems, requests done, time to fix, labels gained. The report is saved in `reports/`.
+2. `--sync` measures the true offset between the cameras, using the flashes.
+3. `bench_vision.py` compares OpenAI models on real frames: speed, tokens and cost.
+
+## Testing without phones
+
+```bash
+uv run python tools/fake_phone.py head --seconds 30
+```
+
+```bash
+uv run python tools/fake_phone.py wrist --seconds 30
+```
+
+Run each in its own terminal. Add `--video clip.mp4` to stream a real clip.
+
+## Tuning
+
+All thresholds and pacing live in `copilot/config.py`, and each can be overridden in `.env`. The main ones:
+- Darkness, blur and blocked-lens limits.
+- How long a problem must last before the assistant speaks (`ISSUE_PERSIST_S`).
+- Gaps between prompts (`URGENT_GAP_S`, `NORMAL_GAP_S`).
+- Barge-in sensitivity (`BARGE_IN_MS`, `VAD_AGGRESSIVENESS`).
+- Speko provider, model and voice (`STT_PROVIDER`, `STT_MODEL`, `TTS_VOICE`).
+- Vision model and interval (`VISION_MODEL`, `VISION_INTERVAL_S`).
+
+## Adding a sensor
+
+A new sensor is one more WebSocket client:
+1. It sends `{"type":"hello","role":"<name>"}`.
+2. It answers the hub's clock `ping`s.
+3. It sends `[kind][float64 phone ms][payload]` packets.
+
+The hub syncs its clock the same way and records it under its role. A check in `quality.py` can then subscribe to it. Nothing else changes.

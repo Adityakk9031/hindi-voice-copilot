@@ -1,0 +1,10 @@
+.env
+__pycache__/
+.venv/
+sessions/
+samples/
+models/
+.cache/
+.certs/
+*.pem
+.DS_Store

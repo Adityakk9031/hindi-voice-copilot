@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Co-pilot camera</title>
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#111; color:#eee; text-align:center; }
+  h1 { font-size:20px; margin:16px 0 8px; }
+  .roles button { font-size:22px; padding:18px 26px; margin:10px; border-radius:12px; border:0; background:#2d6cdf; color:#fff; }
+  #status { font-size:18px; margin:12px; padding:10px; border-radius:10px; background:#333; }
+  #status.ok { background:#1d7a3a; } #status.bad { background:#a32020; }
+  video { width:100%; max-height:45vh; object-fit:contain; background:#000; }
+  #info { font-size:13px; color:#aaa; margin:8px; }
+  #flash { position:fixed; inset:0; background:#fff; display:none; }
+</style>
+</head>
+<body>
+<h1>Co-pilot camera</h1>
+<div class="roles" id="roles">
+  <button onclick="start('head')">सिर / HEAD<br><small>camera + mic + earphones</small></button>
+  <button onclick="start('wrist')">कलाई / WRIST<br><small>camera only</small></button>
+</div>
+<div id="status">Choose this phone's position</div>
+<video id="v" playsinline muted></video>
+<div id="info"></div>
+<div id="flash"></div>
+<script>
+const $ = id => document.getElementById(id);
+const status = (t, cls) => { $('status').textContent = t; $('status').className = cls || ''; };
+let ws, role, cfg = {w:640, h:480, fps:15, q:0.75, mic:false};
+let audioCtx, playHead = 0, playing = [], sent = 0, skipped = 0, wakeLock;
+const nowMs = () => performance.timeOrigin + performance.now();
+
+function packet(kind, ts, payload) {
+  const head = new ArrayBuffer(9), dv = new DataView(head);
+  dv.setUint8(0, kind); dv.setFloat64(1, ts, true);
+  return new Blob([head, payload]);
+}
+
+async function start(r) {
+  role = r;
+  $('roles').style.display = 'none';
+  // Audio context must be created from a tap (browser rule); used for mic capture and speech playback.
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible') { try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  });
+  connect();
+}
+
+function connect() {
+  status('Connecting…');
+  ws = new WebSocket(`wss://${location.host}/ws/phone`);
+  ws.binaryType = 'arraybuffer';
+  ws.onopen = () => ws.send(JSON.stringify({type:'hello', role}));
+  ws.onclose = () => { status('Disconnected – retrying…', 'bad'); setTimeout(connect, 1500); };
+  ws.onmessage = async ev => {
+    if (typeof ev.data !== 'string') { playPcm(ev.data); return; }
+    const m = JSON.parse(ev.data);
+    if (m.type === 'ping') ws.send(JSON.stringify({type:'pong', t0:m.t0, tp:nowMs()}));
+    else if (m.type === 'config') { cfg = m; await startMedia(); }
+    else if (m.type === 'tts_stop') stopPlayback();
+  };
+}
+
+let mediaStarted = false;
+async function startMedia() {
+  if (mediaStarted) { status(`Connected: ${role.toUpperCase()}`, 'ok'); return; }
+  mediaStarted = true;
+  const stream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: {ideal:'environment'}, width:{ideal:cfg.w}, height:{ideal:cfg.h}, frameRate:{ideal:cfg.fps} },
+    audio: cfg.mic ? { echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } : false,
+  });
+  const v = $('v'); v.srcObject = stream; await v.play();
+  status(`Connected: ${role.toUpperCase()}`, 'ok');
+  startFrames(v);
+  if (cfg.mic) startMic(stream);
+}
+
+function startFrames(v) {
+  const c = document.createElement('canvas'); c.width = cfg.w; c.height = cfg.h;
+  const ctx = c.getContext('2d');
+  setInterval(() => {
+    if (!ws || ws.readyState !== 1 || !v.videoWidth) return;
+    if (ws.bufferedAmount > 400000) { skipped++; return; }   // network busy: drop, never lag behind
+    const ts = nowMs();
+    ctx.drawImage(v, 0, 0, c.width, c.height);
+    c.toBlob(b => { if (b && ws.readyState === 1) { ws.send(packet(1, ts, b)); sent++; } }, 'image/jpeg', cfg.q);
+  }, 1000 / cfg.fps);
+  setInterval(() => { $('info').textContent = `frames sent ${sent}, skipped ${skipped}, ${v.videoWidth}x${v.videoHeight}`; }, 1000);
+}
+
+async function startMic(stream) {
+  const src = audioCtx.createMediaStreamSource(stream);
+  const code = `
+    class Down extends AudioWorkletProcessor {
+      constructor(){ super(); this.ratio = sampleRate / 16000; this.acc = []; this.pos = 0; }
+      process(inputs){
+        const ch = inputs[0][0]; if (!ch) return true;
+        for (let i = 0; i < ch.length; i++) {           // simple averaging downsampler to 16 kHz
+          this.pos += 1; this.sum = (this.sum||0) + ch[i]; this.n = (this.n||0) + 1;
+          if (this.pos >= this.ratio) { this.pos -= this.ratio; this.acc.push(this.sum / this.n); this.sum = 0; this.n = 0; }
+        }
+        if (this.acc.length >= 640) {                     // 40 ms chunks
+          const out = new Int16Array(this.acc.length);
+          for (let i = 0; i < out.length; i++) out[i] = Math.max(-1, Math.min(1, this.acc[i])) * 32767;
+          this.port.postMessage({pcm: out.buffer, t: currentTime}, [out.buffer]); this.acc = [];
+        }
+        return true;
+      }
+    }
+    registerProcessor('down', Down);`;
+  await audioCtx.audioWorklet.addModule(URL.createObjectURL(new Blob([code], {type:'application/javascript'})));
+  const node = new AudioWorkletNode(audioCtx, 'down');
+  node.port.onmessage = e => {
+    if (ws && ws.readyState === 1) {
+      const dur = e.data.pcm.byteLength / 2 / 16000 * 1000;
+      ws.send(packet(2, nowMs() - dur, e.data.pcm));     // timestamp = first sample of the chunk
+    }
+  };
+  src.connect(node);  // not connected to speakers: the wearer must not hear themselves
+}
+
+function playPcm(buf) {
+  const i16 = new Int16Array(buf), f = new Float32Array(i16.length);
+  for (let i = 0; i < i16.length; i++) f[i] = i16[i] / 32768;
+  const ab = audioCtx.createBuffer(1, f.length, 24000); ab.copyToChannel(f, 0);
+  const s = audioCtx.createBufferSource(); s.buffer = ab; s.connect(audioCtx.destination);
+  playHead = Math.max(playHead, audioCtx.currentTime + 0.03);
+  s.start(playHead); playHead += ab.duration;
+  playing.push(s); s.onended = () => { playing = playing.filter(x => x !== s); };
+}
+
+function stopPlayback() {
+  playing.forEach(s => { try { s.stop(); } catch (e) {} });
+  playing = []; playHead = audioCtx.currentTime;
+}
+</script>
+</body>
+</html>
