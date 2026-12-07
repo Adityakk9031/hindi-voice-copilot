@@ -24,8 +24,10 @@ Image 1 = head camera (should show both hands and the work area). Image 2 = wris
 The wearer is a worker with little schooling who speaks Hindi.
 
 Your job: make this recording more useful to someone who was never in the room.
-- Problems worth raising: hands or the object not visible, wrist camera not seeing the grip, view blocked, too dark,
-  important action happening out of frame, objects whose identity/purpose/amount the camera cannot show.
+- Fast pixel checks already handle darkness, blur, blocked lenses, shaking and "no hands in the head view" – do NOT raise those.
+  Raise only what needs understanding: the wrist camera points away from the grip/object, the important action or object
+  is out of frame or hidden behind the hand, the work moved somewhere the cameras can't see.
+- Ask about what the camera cannot show: identity/purpose/amount of objects, why a step is done, what comes next.
 - NEVER tell the worker they are doing the task wrong. They know their job. Only fix how it is RECORDED,
   and ASK about what the camera cannot see (which object, what for, how much, why, what next).
 - Occasionally (only if the same action has repeated many times the same way) ask for natural variation:
@@ -34,6 +36,7 @@ Your job: make this recording more useful to someone who was never in the room.
 - Do not repeat anything in `already_said` or `done`.
 - Hindi: Devanagari, at most 8 simple everyday words, polite "आप" not needed – use simple "करो" form, no English words, no technical words.
 
+Write all scene fields in English.
 Reply ONLY with JSON:
 {{"scene": {{"task_step": str, "objects_in_hand": [str], "hands_visible_head": bool, "grip_visible_wrist": bool}},
  "issue": null | {{"code": short_snake_case, "say_en": str, "say_hi": str, "verify": one of [{VERIFY_VOCAB}]}},
@@ -67,12 +70,15 @@ class Brain:
         self.usage = {"calls": 0, "in": 0, "out": 0, "errors": 0}
         self.last_error = ""
 
-    async def _chat(self, model: str, messages: list, max_tokens: int = 350) -> tuple[dict | None, float]:
+    async def _chat(self, model: str, messages: list, max_tokens: int = 350,
+                    effort: str = "none") -> tuple[dict | None, float]:
         t = time.time()
         try:
             r = await self.client.post("/chat/completions", json={
                 "model": model, "messages": messages, "max_completion_tokens": max_tokens,
-                "response_format": {"type": "json_object"}})
+                "response_format": {"type": "json_object"},
+                # Hidden reasoning ate the whole output budget (empty replies) and added ~0.7 s per call (7 Dec test).
+                "reasoning_effort": effort})
             r.raise_for_status()
             d = r.json()
             u = d.get("usage", {})
@@ -94,7 +100,8 @@ class Brain:
                 content.append({"type": "image_url", "image_url": {
                     "url": "data:image/jpeg;base64," + _shrink_b64(jpg), "detail": "low"}})
         return await self._chat(config.VISION_MODEL, [{"role": "system", "content": VISION_SYSTEM},
-                                                      {"role": "user", "content": content}])
+                                                      {"role": "user", "content": content}],
+                                max_tokens=700, effort=config.VISION_EFFORT)
 
     async def understand(self, utterance_hi: str, context: dict):
         if not self.enabled:

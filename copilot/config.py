@@ -32,6 +32,7 @@ JPEG_QUALITY = _f("JPEG_QUALITY", 0.75)
 VISION_MODEL = os.getenv("VISION_MODEL", "gpt-6-luna")
 TEXT_MODEL = os.getenv("TEXT_MODEL", "gpt-6-luna")
 VISION_INTERVAL_S = _f("VISION_INTERVAL_S", 6)       # how often the scene model looks
+VISION_EFFORT = os.getenv("VISION_EFFORT", "low")       # none | low | medium – reasoning before answering
 VISION_IMAGE_W = int(os.getenv("VISION_IMAGE_W", "512"))
 OPENAI_BASE = os.getenv("OPENAI_BASE", "https://api.openai.com/v1")
 
@@ -39,8 +40,8 @@ OPENAI_BASE = os.getenv("OPENAI_BASE", "https://api.openai.com/v1")
 SPEKO_ROUTER = os.getenv("SPEKO_ROUTER", "wss://router.speko.dev")
 STT_LANGUAGE = os.getenv("STT_LANGUAGE", "hi")
 TTS_LANGUAGE = os.getenv("TTS_LANGUAGE", "hi")
-STT_PROVIDER = os.getenv("STT_PROVIDER", "")         # e.g. "soniox"; empty = Speko auto routing
-STT_MODEL = os.getenv("STT_MODEL", "")               # e.g. "stt-rt-v6"
+STT_PROVIDER = os.getenv("STT_PROVIDER", "soniox")   # best Hindi in our noise test (7 Dec); empty = auto
+STT_MODEL = os.getenv("STT_MODEL", "stt-rt-v6")
 TTS_PROVIDER = os.getenv("TTS_PROVIDER", "cartesia")
 TTS_MODEL = os.getenv("TTS_MODEL", "sonic-3.5")
 TTS_VOICE = os.getenv("TTS_VOICE", "6b02ffe5-e3cb-48c0-a023-c72f85953375")  # Cartesia "Sneha"

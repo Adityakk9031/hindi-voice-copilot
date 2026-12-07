@@ -45,6 +45,7 @@ async def main():
     ap.add_argument("--seconds", type=float, default=30)
     ap.add_argument("--url", default="wss://localhost:8443/ws/phone")
     ap.add_argument("--fps", type=int, default=15)
+    ap.add_argument("--talk", help="WAV to 'say' into the mic 0.6 s after the assistant starts speaking (tests barge-in)")
     a = ap.parse_args()
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
@@ -52,11 +53,20 @@ async def main():
     async with websockets.connect(a.url, ssl=ctx, max_size=2**24) as ws:
         await ws.send(json.dumps({"type": "hello", "role": a.role}))
         audio_bytes = 0
+        talk_pcm = b""
+        if a.talk:
+            import subprocess
+            talk_pcm = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", a.talk, "-f", "s16le", "-ar", "16000",
+                                       "-ac", "1", "-"], capture_output=True).stdout
+        talk_at = None
 
         async def reader():
             nonlocal audio_bytes
             async for m in ws:
                 if isinstance(m, bytes):
+                    nonlocal talk_at
+                    if audio_bytes == 0 and talk_pcm and talk_at is None:
+                        talk_at = time.time() + 0.6
                     audio_bytes += len(m)
                     continue
                 d = json.loads(m)
@@ -73,7 +83,15 @@ async def main():
             ts = time.time() * 1000 + 1234.0  # deliberately wrong phone clock: the hub must correct it
             await ws.send(struct.pack("<Bd", 1, ts) + jpg)
             if a.role == "head":
-                await ws.send(struct.pack("<Bd", 2, ts) + b"\x00\x00" * int(16000 / a.fps))
+                chunk = int(16000 / a.fps) * 2
+                if talk_at and time.time() >= talk_at and talk_pcm:
+                    mic, talk_pcm = talk_pcm[:chunk], talk_pcm[chunk:]
+                    mic = mic.ljust(chunk, b"\x00")
+                    if not talk_pcm:
+                        print("fake wearer finished talking")
+                else:
+                    mic = b"\x00" * chunk
+                await ws.send(struct.pack("<Bd", 2, ts) + mic)
             n += 1
             await asyncio.sleep(1 / a.fps)
         rt.cancel()
