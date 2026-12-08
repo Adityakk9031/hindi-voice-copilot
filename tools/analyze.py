@@ -81,6 +81,8 @@ def event_stats(ev):
         "turn_latency_p50": statistics.median(turn) if turn else None,
         "annotation_examples": [f'{a["video_span"]}: {a.get("about")} → {a.get("answer_en") or a.get("answer_hi")}' for a in labels[:8]],
         "low_confidence": c["low_confidence"],
+        "objects_identified": c["object_identified"],
+        "phone_dropouts": c["phone_disconnected"],
         "reviews": [e for e in ev if e["type"] == "review"],
     }
 
@@ -88,7 +90,16 @@ def event_stats(ev):
 def sync_check(sdir: Path, window_s: float = 180):
     """Find the 3 dashboard white flashes in both cameras; their time difference is the true sync error."""
     import cv2
-    peaks = {}
+    peaks, lat = {}, {}
+    marks = []
+    ev_path = sdir / "events.jsonl"
+    if ev_path.exists():
+        for l in open(ev_path, encoding="utf-8"):
+            e = json.loads(l)
+            if e["type"] == "sync_flash":
+                marks += e.get("flash_t", [])
+    if marks:
+        window_s = max(window_s, max(marks) + 5)
     for role in ("head", "wrist"):
         rows = [r for r in csv.DictReader(open(sdir / f"{role}_frames.csv")) if float(r["t"]) < window_s]
         series = []
@@ -98,13 +109,24 @@ def sync_check(sdir: Path, window_s: float = 180):
                 series.append((float(r["t"]), float(img.mean())))
         series.sort()
         rises = [(b[0], b[1] - a[1]) for a, b in zip(series, series[1:]) if b[1] - a[1] > 25]
-        peaks[role] = [t for t, _ in rises]
+        if marks:
+            # the dashboard logged when each flash went on: take the biggest brightness jump just after each one
+            picked = []
+            for ft in marks:
+                near = [(t, d) for t, d in rises if ft - 0.2 <= t <= ft + 0.8]
+                if near:
+                    picked.append(max(near, key=lambda x: x[1])[0])
+            peaks[role] = picked
+            lat[role] = [round((p - ft) * 1000) for p, ft in zip(picked, marks)] if len(picked) == len(marks) else None
+        else:
+            peaks[role] = [t for t, _ in rises]
     pairs = []
     for th in peaks.get("head", []):
         near = min(peaks.get("wrist", []), key=lambda tw: abs(tw - th), default=None)
         if near is not None and abs(near - th) < 0.5:
             pairs.append((th - near) * 1000)
-    return {"flashes_head": len(peaks.get("head", [])), "flashes_wrist": len(peaks.get("wrist", [])),
+    return {"flash_marks": len(marks), "camera_delay_ms (flash on screen -> seen in frame)": lat,
+            "flashes_head": len(peaks.get("head", [])), "flashes_wrist": len(peaks.get("wrist", [])),
             "offsets_ms": [round(p, 1) for p in pairs],
             "median_offset_ms": round(statistics.median(pairs), 1) if pairs else None}
 
@@ -149,6 +171,8 @@ def main():
     row("low-confidence moments flagged", lambda m, q, e: e["low_confidence"])
     row("…resolved by the wearer (verdict given)", lambda m, q, e: sum(1 for r in e["reviews"] if r.get("verdict")))
     row("…with the right way recorded", lambda m, q, e: sum(1 for r in e["reviews"] if r.get("correct_way")))
+    row("objects identified on request", lambda m, q, e: e["objects_identified"])
+    row("phone drop-outs", lambda m, q, e: e["phone_dropouts"])
     row("barge-ins handled", lambda m, q, e: e["barge_ins"])
     row("vision latency p50 (s)", lambda m, q, e: e["vision_latency_p50"])
     row("understanding latency p50 (s)", lambda m, q, e: e["turn_latency_p50"])

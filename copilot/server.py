@@ -130,7 +130,22 @@ async def start(body: dict):
     hub.session.event({"type": "session_start", "t": 0, "assistant_on": hub.session.assistant_on,
                        "phones": list(hub.phones), "clock": hub.clock_report()})
     hub.dash({"type": "session", "id": hub.session.id})
+    if hub.session.assistant_on:
+        asyncio.create_task(hub.copilot.warm_up())
     return {"session": hub.session.id}
+
+
+@app.post("/api/mark")
+async def mark(body: dict):
+    """Dashboard events that belong on the session timeline (the sync flashes, with their exact Mac times)."""
+    s = hub.session
+    if not s:
+        return {"error": "no session"}
+    if body.get("type") == "sync_flash":
+        ts = [round(s.t(float(x)), 3) for x in body.get("times_ms", [])][:10]
+        s.event({"type": "sync_flash", "t": ts[0] if ts else round(s.t(), 2), "flash_t": ts})
+        return {"ok": True, "flash_t": ts}
+    return {"error": "unknown mark"}
 
 
 @app.post("/api/stop")
@@ -138,6 +153,7 @@ async def stop():
     s = hub.session
     if not s:
         return {"error": "no session"}
+    hub.copilot.finish_session()
     st = hub.copilot.status()
     s.event({"type": "session_end", "t": round(s.t(), 2), "status": st, "clock": hub.clock_report()})
     s.meta["final_status"] = st

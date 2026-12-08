@@ -47,7 +47,8 @@ PHRASES = {
     "noted": ("ठीक है, समझ गया।", "Okay, got it."),
     "snooze": ("ठीक है, बाद में।", "Okay, later."),
 }
-SNOOZE_WORDS = ("बाद में", "चुप", "रुको", "बस करो", "मत बोलो")
+# "रुको" (stop) is NOT a snooze word: it just interrupts (barge-in), it shouldn't silence the assistant for 2 minutes
+SNOOZE_WORDS = ("बाद में", "चुप", "बस करो", "मत बोलो", "शांत रहो")
 REPEAT_WORDS = ("दोबारा", "फिर से", "समझ नहीं", "क्या बोला", "क्या कहा", "सुनाई नहीं", "फिर बोलो")
 ASK_KINDS = ("question", "review", "followup")   # requests answered by talking, not by fixing the camera
 FOLLOWUP_RIGHT_WAY = ("तो सही तरीका क्या है?", "Then what is the right way?")
@@ -288,10 +289,24 @@ class Copilot:
         self.last_issue_set = cur
 
     def _maybe_speak(self):
-        if self.open_req or self.speaking() or time.time() < self.snooze_until or self.speech_start_t is not None:
+        if self.speaking() or time.time() < self.snooze_until or self.speech_start_t is not None:
             return
         now = time.time()
         issues = self.monitor.issues()
+        r = self.open_req
+        due = next((c for c in PRIORITY if c in issues and c in TEMPLATES and issues[c]["urgent"]
+                    and self.code_cooldown.get(c, 0) <= now and now - self.last_spoke >= config.URGENT_GAP_S), None)
+        if r and r["kind"] in ASK_KINDS and now - r["asked_ms"] / 1000 > 4 and due:
+            # a waiting question must not block an urgent recording problem (camera lost/covered, no hands)
+            self.close_request("interrupted")
+            if r.get("review_id"):
+                self._finish_review(r["review_id"])
+            elif r["kind"] == "question" and r["code"] in self.asked_about:
+                self.asked_about.remove(r["code"])   # it may be asked again later
+                if r["code"] == "task":
+                    self.opening_asked = False
+        if self.open_req:
+            return
         for code in PRIORITY:
             if code not in issues or code not in TEMPLATES or self.code_cooldown.get(code, 0) > now:
                 continue
@@ -507,6 +522,30 @@ class Copilot:
                                       (len(words) >= 3 and text.strip(" ?।.!,").lower() not in FILLERS)):
             # "ठीक है" / "ओके" / "हाँ" are the wearer acknowledging – answering them is just chatter
             self.say(res["reply_hi"], res.get("reply_en") or "", "reply")
+
+    def finish_session(self):
+        """Stop pressed: close whatever is still open, so nothing is lost from the record."""
+        if self.open_req:
+            r = self.open_req
+            self.close_request("open_at_end")
+            if r.get("review_id"):
+                self._finish_review(r["review_id"])
+        for rid in list(self.reviews):
+            self._finish_review(rid)
+        d = self.doubt_candidate
+        if d:   # flagged but never asked: stays low confidence in the dataset
+            self.emit({"type": "review", "request_id": None, "code": d["code"], "doubt_en": d["what_en"],
+                       "video_span": d["span"], "flagged_at": d["flagged_t"], "confidence": "low", "statements": [],
+                       "verdict": None, "reason": None, "correct_way": None, "show_span": None, "asked_hi": None})
+            self.doubt_candidate = None
+
+    async def warm_up(self):
+        """Open the speech sockets before the wearer's first word, so the first reply isn't slower."""
+        try:
+            await self.stt.connect()
+            await self.tts.connect()
+        except Exception as e:
+            log.warning("warm-up failed: %s", e)
 
     # ------------------------------------------------------------------ low-confidence reviews
     def _review_answer(self, r: dict, rv: dict, text: str, res: dict, t0: float, t1: float):

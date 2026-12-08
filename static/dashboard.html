@@ -54,6 +54,7 @@
   <div class="panel"><b>Conversation &amp; events</b><div id="events"></div></div>
 </main>
 <div id="flash"></div>
+<div id="alarm" style="display:none;position:fixed;top:0;left:0;right:0;z-index:8;background:#c0392b;color:#fff;font-size:26px;font-weight:bold;padding:18px;text-align:center"></div>
 <script>
 const $ = id => document.getElementById(id);
 for (const r of ['head','wrist']) setInterval(() => { $('img-'+r).src = `/frame/${r}.jpg?${Date.now()}`; }, 200);
@@ -66,8 +67,24 @@ function connect() {
 connect();
 fetch('/api/state').then(r => r.json()).then(s => { setPhones(s.phones); setSess(s.session); });
 
-function setPhones(p) { $('phones').textContent = 'phones: ' + (p.join(', ') || '–'); $('phones').className = 'pill ' + (p.includes('head') && p.includes('wrist') ? 'ok' : 'warn'); }
-function setSess(id) { $('sess').textContent = id || 'no session'; $('sess').className = 'pill ' + (id ? 'bad' : ''); }
+let lastPhones = [], sessionOn = false;
+function beep() {   // loud enough to hear across the room
+  try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880;
+        o.connect(g); g.connect(c.destination); g.gain.value = 0.3; o.start(); setTimeout(() => { o.stop(); c.close(); }, 600); } catch (e) {}
+}
+function setPhones(p) {
+  $('phones').textContent = 'phones: ' + (p.join(', ') || '–');
+  $('phones').className = 'pill ' + (p.includes('head') && p.includes('wrist') ? 'ok' : 'warn');
+  const lost = lastPhones.filter(r => !p.includes(r));
+  if (lost.length && sessionOn) {
+    $('alarm').textContent = `⚠ ${lost.join(', ').toUpperCase()} PHONE DISCONNECTED – open the page on it again and tap ${lost[0].toUpperCase()}`;
+    $('alarm').style.display = 'block'; beep(); setTimeout(beep, 900);
+  }
+  if (['head', 'wrist'].every(r => p.includes(r) || !lastPhones.includes(r))) $('alarm').style.display = 'none';
+  lastPhones = p;
+}
+function setSess(id) { sessionOn = !!id; setSess2(id); }
+function setSess2(id) { $('sess').textContent = id || 'no session'; $('sess').className = 'pill ' + (id ? 'bad' : ''); }
 
 function handle(m) {
   if (m.type === 'phones') setPhones(m.phones);
@@ -127,7 +144,13 @@ async function startSess(assistant) {
 }
 async function stopSess() { const j = await (await fetch('/api/stop', {method:'POST'})).json(); if (j.dir) alert('Saved: ' + j.dir + '\nusable: ' + JSON.stringify(j.usable)); }
 async function flash() {
-  for (let i = 0; i < 3; i++) { $('flash').style.display = 'block'; await new Promise(r => setTimeout(r, 250)); $('flash').style.display = 'none'; await new Promise(r => setTimeout(r, 750)); }
+  const times = [];
+  for (let i = 0; i < 3; i++) {
+    $('flash').style.display = 'block'; times.push(Date.now());   // Mac clock = hub clock
+    await new Promise(r => setTimeout(r, 250)); $('flash').style.display = 'none'; await new Promise(r => setTimeout(r, 750));
+  }
+  fetch('/api/mark', {method:'POST', headers:{'content-type':'application/json'},
+                      body: JSON.stringify({type:'sync_flash', times_ms: times})});
 }
 </script>
 </body>

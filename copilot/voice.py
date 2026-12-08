@@ -214,9 +214,23 @@ class SpekoTTS:
         async with self.lock:
             self.active = True
             try:
-                await self._utter(text, 15)
-            except Exception as e:
-                self.last_error = f"{type(e).__name__}: {e}"
+                for attempt in (1, 2):   # a dropped socket gets one fresh retry, so the line isn't lost
+                    try:
+                        await self._utter(text, 15)
+                        break
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as e:
+                        self.last_error = f"{type(e).__name__}: {e}"
+                        log.warning("TTS attempt %d failed: %s", attempt, self.last_error)
+                        if self.ws is not None:
+                            try:
+                                await self.ws.close()
+                            except Exception:
+                                pass
+                        self.ws = None
+                        if not self.active:
+                            break        # cancelled by a barge-in meanwhile
             finally:
                 self.active = False
 
