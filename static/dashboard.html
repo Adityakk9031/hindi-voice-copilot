@@ -92,6 +92,7 @@ function handle(m) {
   else if (m.type === 'partial') $('partial').textContent = m.text;
   else if (m.type === 'status') showStatus(m.status);
   else if (m.type === 'event') addEvent(m.event);
+  else if (m.type === 'alarm') { $('alarm').textContent = m.text; $('alarm').style.display = 'block'; beep(); setTimeout(beep, 900); setTimeout(() => $('alarm').style.display = 'none', 15000); }
 }
 
 function showStatus(s) {

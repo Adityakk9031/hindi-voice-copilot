@@ -8,6 +8,8 @@ import logging
 import time
 import uuid
 
+import numpy as np
+
 from . import config
 from .brain import Brain
 from .quality import Monitor
@@ -99,6 +101,8 @@ class Copilot:
         self.session_started = time.time()
         self.last_prompt = 0.0      # last assistant-initiated correction/question (replies and acks don't count)
         self.last_heard = 0.0       # last time the wearer finished speaking
+        self.mic_loud_at = time.time()   # last time the mic picked up something voice-loud
+        self.mic_warned_at = 0.0
         self.known = []             # facts the wearer told us – the scene model must not ask them again
         self.monitor.issue_since.clear()
         with self.monitor.lock:
@@ -265,8 +269,22 @@ class Copilot:
                 self.say(r["alt_hi"], r["en"], "reminder", r["code"], r["id"])
             else:
                 self.close_request("failed" if r["kind"] not in ASK_KINDS else "unanswered")
+                if r["kind"] in ASK_KINDS and time.time() - self.mic_loud_at > 15:
+                    self._mic_silent()
+                if r["kind"] == "question" and any(q[0] == r["code"] for q in OPENING_QUESTIONS):
+                    # no answer to an opening question: don't spend another minute on the rest of them
+                    self.opening_queue = []
                 if r["kind"] in ("review", "followup"):
                     self._finish_review(r.get("review_id", r["id"]))  # no answer: stays low confidence
+
+    def _mic_silent(self):
+        """A question went unanswered and the mic heard nothing voice-loud: the mic is probably not working."""
+        now = time.time()
+        self.emit({"type": "mic_silent", "seconds_quiet": round(now - self.mic_loud_at, 1)})
+        self.hub.dash({"type": "alarm", "text": "⚠ MIC HEARS NOTHING – check the head phone's mic / Bluetooth earphones"})
+        if now - self.mic_warned_at > 60:
+            self.mic_warned_at = now
+            self.say("मुझे आपकी आवाज़ नहीं आ रही। माइक देखो।", "I can't hear you. Please check the mic.", "warning")
 
     # ------------------------------------------------------------------ main loops
     async def run(self):
@@ -468,6 +486,8 @@ class Copilot:
     async def mic(self, pcm: bytes):
         if not (self.assistant_on and self.voice_on):
             return
+        if len(pcm) >= 2 and np.abs(np.frombuffer(pcm[: len(pcm) // 2 * 2], np.int16)).max() > 1500:
+            self.mic_loud_at = time.time()
         for kind, data in self.vad.feed(pcm):
             if kind == "voiced" and data >= config.BARGE_IN_MS and self.speaking():
                 await self.barge_in()
