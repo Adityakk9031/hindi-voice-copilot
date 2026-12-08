@@ -8,8 +8,8 @@ Task: fold 6–8 mixed clothes from a messy pile into one stack. Work at your no
 | Time | Do this (both recordings) | What it tests | Expected from the assistant (WITH only) |
 |---|---|---|---|
 | 0:00 | Press Start, then Sync flash with both cameras facing the Mac screen | camera sync | – |
-| 0:08 | – | task context | "आज कौन सा काम कर रहे हो?" ("what task are you doing today?") – answer it |
-| 0:30 | Look up at the door for about 8 s while holding a cloth | recording fix | "हाथ नहीं दिख रहे…" ("I can't see your hands…"), then "बढ़िया" ("great") |
+| 0:08 | Keep folding; in WITH, answer the 3 opening questions | task context | task: "मैं कपड़े फोल्ड कर रहा हूँ" ("I'm folding clothes"); things: "शर्ट, तौलिया, दुपट्टा, चादर" ("shirt, towel, dupatta, bedsheet"); done: "सारे फोल्ड कपड़े बाईं तरफ एक के ऊपर एक" ("all folded clothes on the left, one on top of another") |
+| 0:50 | Look up at the door for about 8 s while holding a cloth | recording fix | "हाथ नहीं दिख रहे…" ("I can't see your hands…"), then "बढ़िया" ("great") |
 | 1:15 | Drop one cloth on the floor and leave it there, then carry on | low confidence: hygiene | "कपड़ा नीचे गिरा, ऐसे ही रहने दें?" ("the cloth fell, leave it like that?") – answer, e.g. "नहीं, गलती से गिरा" ("no, it fell by mistake"), then say the right way |
 | 2:00 | Put one folded cloth far away from the stack | low confidence: placed apart | "ये कपड़ा अलग रखा, सही है?" ("you kept this cloth apart, is that right?") – answer "नहीं, जल्दी में था" ("no, I was in a hurry"), then where it belongs |
 | 2:45 | Let the sleeve cover the wrist camera for about 6 s | recording fix | "कलाई वाला कैमरा ढका है…" ("the wrist camera is covered…") |
