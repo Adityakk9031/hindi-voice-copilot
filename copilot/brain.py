@@ -76,6 +76,11 @@ Your job: make this recording more useful to someone who was never in the room.
       each other) are "placed apart". Count the folded items you see and where each one lies.
     * a cloth/item left half-done (half-folded, crumpled, partly cut) and put down or stacked while the wearer moves
       on to the next one -> code "left_unfinished", step_confidence 0.3.
+      Look hard at EVERY cloth lying on a stack or put down, especially the TOP one. NEATLY FOLDED = flat rectangle,
+      straight edges, layers lying evenly. NOT folded properly = lumpy, bunched or wrinkled heap, sleeves or corners
+      sticking out, uneven loose layers, edges not lined up, bigger/odd shape than the others. If it is not clearly a
+      neat rectangle, call it "not folded properly" in where_things_are and raise "left_unfinished" – do not call a
+      loose heap "folded".
     * an item thrown or tossed (it jumped far between the earlier frames and now, landing crumpled or scattered
       rather than placed) -> "not_put_back" or "placed_apart".
   Write such items in `where_things_are` as e.g. "red cloth: ON FLOOR (dropped)" or "gray shirt: folded, APART from stack".

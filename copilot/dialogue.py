@@ -91,7 +91,7 @@ class Copilot:
         self.task_context: dict[str, str] = {}   # task / items / done_state, from the wearer's own words
         self.prev_conf = None
         self.task_plan: dict = {}                 # expectations built from task_context (what "done right" looks like)
-        self.doubt_candidate = None
+        self.doubt_queue: list = []   # flagged doubtful steps waiting to be asked, oldest first
         self.reviews: dict[str, dict] = {}      # request id -> low-confidence review being filled in
         self.doubt_seen: dict[str, float] = {}  # code -> time last flagged (one flag per event)
         self.head_ring = []                     # (time, jpeg) head frames kept for the scene model's memory
@@ -356,11 +356,12 @@ class Copilot:
             self.vision_candidate = None
             self.open_request("correction", c["code"], c["say_hi"], c["say_en"], c["verify"])
             return
-        d = self.doubt_candidate
-        if d and now - d["at"] <= 60 and now - self.last_prompt >= config.QUESTION_GAP_S * 0.6:
-            # ask about a doubtful step once the hands settle (the step is over), or after a while anyway
-            if self.monitor.hands_idle() or now - d["at"] >= 20:
-                self.doubt_candidate = None
+        d = self.doubt_queue[0] if self.doubt_queue else None
+        if d and now - self.last_prompt >= config.QUESTION_GAP_S * 0.4:
+            # ask about a doubtful step once the hands settle (the step is over), or a few seconds later anyway –
+            # it is the most valuable question, and the moment is still fresh
+            if self.monitor.hands_idle() or now - d["at"] >= 6:
+                self.doubt_queue.pop(0)
                 self.open_request("review", d["code"], d["say_hi"], d["say_en"], "answer", span=d["span"])
                 self.open_req["review_id"] = self.open_req["id"]
                 self.reviews[self.open_req["id"]] = {
@@ -438,9 +439,10 @@ class Copilot:
                 self.stats["low_confidence"] += 1
                 self.emit({"type": "low_confidence", "code": dbt.get("code"), "what_en": dbt.get("what_en"),
                            "video_span": span, "step_confidence": conf})
-                self.doubt_candidate = {"at": time.time(), "span": span, "flagged_t": round(t_now, 2),
-                                        "code": dbt.get("code") or "other", "what_en": dbt.get("what_en") or "",
-                                        "say_hi": dbt["say_hi"], "say_en": dbt.get("say_en") or ""}
+                if len(self.doubt_queue) < 3:
+                    self.doubt_queue.append({"at": time.time(), "span": span, "flagged_t": round(t_now, 2),
+                                             "code": dbt.get("code") or "other", "what_en": dbt.get("what_en") or "",
+                                             "say_hi": dbt["say_hi"], "say_en": dbt.get("say_en") or ""})
             answers = res.get("verify_answers") or {}
             if r and self.open_req is r and answers.get(r["id"]) is True:
                 self.close_request("done", verified_by="vision")
@@ -545,7 +547,7 @@ class Copilot:
             self._review_answer(r, rv, text, res, t0, t1)
             return
         lr = self.last_review
-        if lr and r is None and time.time() - lr["closed_at"] < 15 and intent == "answer" and not asks_back:
+        if lr and r is None and time.time() - lr["closed_at"] < 15 and intent in ("answer", "other") and not asks_back:
             # the right way said a moment after the review closed: add it to that review instead of losing it
             lab = res.get("labels") or {}
             self.emit({"type": "review_more", "request_id": lr["request_id"], "said_hi": text,
@@ -622,12 +624,11 @@ class Copilot:
                 self._finish_review(r["review_id"])
         for rid in list(self.reviews):
             self._finish_review(rid)
-        d = self.doubt_candidate
-        if d:   # flagged but never asked: stays low confidence in the dataset
+        for d in self.doubt_queue:   # flagged but never asked: stays low confidence in the dataset
             self.emit({"type": "review", "request_id": None, "code": d["code"], "doubt_en": d["what_en"],
                        "video_span": d["span"], "flagged_at": d["flagged_t"], "confidence": "low", "statements": [],
                        "verdict": None, "reason": None, "correct_way": None, "show_span": None, "asked_hi": None})
-            self.doubt_candidate = None
+        self.doubt_queue = []
 
     async def warm_up(self):
         """Open the speech sockets before the wearer's first word, so the first reply isn't slower."""
@@ -668,8 +669,7 @@ class Copilot:
         v = rv["verdict"]
         # the wearer has spoken about this kind of doubt: don't ask it again this session (unanswered: a while later)
         self.doubt_seen[rv["code"]] = time.time() + (120 if rv["statements"] else 90)
-        if self.doubt_candidate and self.doubt_candidate["code"] == rv["code"]:
-            self.doubt_candidate = None
+        self.doubt_queue = [d for d in self.doubt_queue if d["code"] != rv["code"]]
         rv["confidence"] = ("confirmed_correct" if v == "correct" else
                             "confirmed_wrong_with_fix" if v in ("wrong", "hurry") and rv["correct_way"] else
                             "confirmed_wrong" if v in ("wrong", "hurry") else "low")
