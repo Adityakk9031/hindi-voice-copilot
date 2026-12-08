@@ -53,6 +53,20 @@ def quality_stats(q):
     return out
 
 
+def _merge_reviews(ev):
+    reviews = [dict(e) for e in ev if e["type"] == "review"]
+    for more in (e for e in ev if e["type"] == "review_more"):   # right way given just after the review closed
+        for r in reviews:
+            if r.get("request_id") == more["request_id"]:
+                r["statements"] = r.get("statements", []) + [{"t": [more["t"], more["t_end"]], "said_hi": more["said_hi"],
+                                                              "said_en": more.get("said_en")}]
+                r["correct_way"] = r.get("correct_way") or more.get("correct_way")
+                r["show_span"] = r.get("show_span") or more.get("show_span")
+                if r.get("verdict") in ("wrong", "hurry") and r["correct_way"]:
+                    r["confidence"] = "confirmed_wrong_with_fix"
+    return reviews
+
+
 def event_stats(ev):
     c = Counter(e["type"] for e in ev)
     issue_secs = Counter()
@@ -87,7 +101,7 @@ def event_stats(ev):
         "confidence": [(e["t"], (e.get("scene") or {}).get("step_confidence")) for e in ev
                        if e["type"] == "vision" and isinstance((e.get("scene") or {}).get("step_confidence"), (int, float))],
         "phone_dropouts": c["phone_disconnected"],
-        "reviews": [e for e in ev if e["type"] == "review"],
+        "reviews": _merge_reviews(ev),
     }
 
 

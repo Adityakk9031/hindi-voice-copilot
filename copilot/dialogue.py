@@ -83,6 +83,7 @@ class Copilot:
     def reset(self):
         """Fresh conversation state for a new session (connections and caches are kept)."""
         self.last_answer = None
+        self.last_review = None
         self.question_candidate = None
         self.opening_asked = False
         self.opening_queue = list(OPENING_QUESTIONS)
@@ -436,6 +437,12 @@ class Copilot:
                 self.say(*PHRASES["ack"], kind="ack", request_id=r["id"])
                 continue
             iss, q = res.get("issue"), res.get("question")
+            if iss and iss.get("code") == "variation":
+                # asking for a different hand/direction is useful data, but only once, and not in the first 3 minutes
+                if self.t() < 180 or "variation" in self.asked_about:
+                    iss = None
+                else:
+                    self.asked_about.append("variation")
             if iss and iss.get("say_hi") and iss.get("code") not in self.code_cooldown:
                 self.vision_candidate = {"kind": "correction", "at": time.time(), **iss,
                                          "verify": iss.get("verify") or "vision:Was the request carried out?"}
@@ -488,6 +495,13 @@ class Copilot:
                "recent_steps": self.scene.get("history", [])[-5:], "wearer_told_us": self.known[-5:],
                "task_context_from_wearer": self.task_context}
         norm = text.replace("-", " ").replace("‐", " ")   # STT writes "कौन-सा"
+        asks_back = "?" in text or any(w in norm.split() for w in ("क्या", "कौन", "कैसे", "कहाँ", "क्यों", "कब", "कितना", "कितने"))
+        pre_acked = False
+        if r and r["kind"] == "question" and len(words) >= 2 and not asks_back and self.open_req is r:
+            # a plain answer to a plain question: acknowledge at once (~0.3 s) instead of after the model (~2 s);
+            # the understanding and the label still happen right after
+            self.say(*PHRASES["noted"], kind="ack")
+            pre_acked = True
         looks = (not (r and r.get("review_id"))) and any(w in norm for w in LOOK_WORDS) and \
             (any(w in norm.split() for w in DEICTIC) or "?" in text)
         if looks:
@@ -508,8 +522,19 @@ class Copilot:
                    "understand_latency_s": round(dt, 2)})
         intent = res.get("intent")
         rv = self.reviews.get(r.get("review_id")) if r else None
-        if rv is not None and intent not in ("snooze", "repeat"):
+        if rv is not None and intent not in ("snooze", "repeat") and not (intent == "question" or
+                                                                         (asks_back and len(words) <= 6)):
             self._review_answer(r, rv, text, res, t0, t1)
+            return
+        lr = self.last_review
+        if lr and r is None and time.time() - lr["closed_at"] < 15 and intent == "answer" and not asks_back:
+            # the right way said a moment after the review closed: add it to that review instead of losing it
+            lab = res.get("labels") or {}
+            self.emit({"type": "review_more", "request_id": lr["request_id"], "said_hi": text,
+                       "said_en": res.get("answer_en"), "t": round(t0, 2), "t_end": round(t1, 2),
+                       "correct_way": lab.get("correct_way") or res.get("answer_en") or text,
+                       "show_span": [round(t1, 2), round(t1 + 20, 2)] if lab.get("will_show") else None})
+            self.last_review = None
             return
         la = self.last_answer
         if r and r["kind"] == "question" and self.open_req is not r and la and la["request_id"] == r["id"]:
@@ -534,7 +559,8 @@ class Copilot:
                 self.task_context[r["code"]] = ans
                 self.emit({"type": "task_context", "key": r["code"], "value_en": ans, "said_hi": text})
                 asyncio.create_task(self._make_plan())   # refine the expectations with every opening answer
-            self.say(*PHRASES["noted"], kind="ack")
+            if not pre_acked:
+                self.say(*PHRASES["noted"], kind="ack")
         elif intent == "answer" and not r and res.get("answer_en") and len(words) >= 3:
             # the wearer explained something without being asked – just as valuable as an answered question
             self.known.append(res["answer_en"])
@@ -621,6 +647,7 @@ class Copilot:
         if rv["statements"]:
             self.known.append(f'{rv["doubt_en"]} -> {v}: {rv["reason"] or ""} {rv["correct_way"] or ""}'.strip())
         self.emit({**rv, "t": round(self.t(), 2)})
+        self.last_review = {"request_id": rv["request_id"], "closed_at": time.time()} if rv["statements"] else None
 
     # ------------------------------------------------------------------ status
     def status(self) -> dict:

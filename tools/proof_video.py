@@ -56,6 +56,8 @@ def build_srt(sdir: Path) -> Path:
             cues.append([t, 3.0, f"👁 {o.get('name')} – {o.get('colour')}, {o.get('state')} ({o.get('confidence')})"])
         elif typ == "low_confidence":
             cues.append([t, 3.0, f"🔍 low confidence ({e.get('step_confidence')}): {e.get('what_en')}"])
+        elif typ == "review_more":
+            cues.append([t, 4.0, f"🧾 right way: {e.get('correct_way')}"])
         elif typ == "review":
             cues.append([t, 4.5, f"🧾 {e.get('verdict')}: {e.get('reason') or ''}\nright way: {e.get('correct_way') or '-'}"])
         elif typ == "annotation":
