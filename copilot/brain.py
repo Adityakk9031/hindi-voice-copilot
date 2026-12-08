@@ -64,7 +64,9 @@ Your job: make this recording more useful to someone who was never in the room.
 
 Write all scene fields in English.
 Reply ONLY with JSON:
-{{"scene": {{"task": str, "task_step": str, "objects_in_hand": [str], "hands_visible_head": bool, "grip_visible_wrist": bool,
+{{"scene": {{"task": str, "task_step": str,
+            "objects_in_hand": [str – specific: kind + colour + pattern/material + state, e.g. "blue checked cotton shirt, half-folded"],
+            "objects_in_view": [str – the other main things in the work area, same detail], "hands_visible_head": bool, "grip_visible_wrist": bool,
             "where_things_are": str}},
  "doubt": null | {{"code": one of ["not_put_back", "placed_apart", "left_unfinished", "different_method", "order_changed",
                                    "hygiene_safety", "other"],
@@ -98,11 +100,31 @@ Reply ONLY with JSON:
 {"intent": str, "answer_en": str|null, "labels": {}, "reply_hi": str|null, "reply_en": str|null}"""
 
 
-def _shrink_b64(jpeg: bytes) -> str:
+EYES_SYSTEM = """You are the eyes and voice of an assistant guiding a worker who records first-person video for robot learning.
+The worker just asked something about what they are holding or looking at (Hindi speech-to-text, may have errors).
+Images, taken right now: 1 = head camera (forehead, looking down at both hands and the work area);
+2 = wrist camera under the right wrist, looking along the palm – best close-up view of what the right hand holds.
+"ये / यह / इस / इसका / वो" = the thing in their hands (or the one they look at / point to, if hands are empty).
+
+Identify it as specifically as the images allow: what kind of thing (e.g. shirt, towel, dupatta, pillow cover, onion,
+knife, steel bowl, salt box), colour, pattern, material, size, and state (folded, half-folded, wet, cut, open...).
+Use both images; say what you are not sure about instead of guessing (confidence: high / medium / low).
+Write every "object" field in English (for the dataset). Answer the worker in very short simple Hindi
+(Devanagari, max 10 words, everyday words, no English) in reply_hi, plus English in reply_en.
+If they asked something else about it (colour, where it goes, what next), answer that, still based on what you see.
+Never tell them their work is wrong.
+Reply ONLY with JSON:
+{"intent": "question", "object": {"name": str, "kind": str, "colour": str, "pattern_material": str, "state": str,
+ "which_hand": "left"|"right"|"both"|"none", "confidence": "high"|"medium"|"low"},
+ "answer_en": str, "labels": {}, "reply_hi": str, "reply_en": str}"""
+
+
+def _shrink_b64(jpeg: bytes, width: int | None = None) -> str:
+    width = width or config.VISION_IMAGE_W
     img = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
-    if img is not None and img.shape[1] > config.VISION_IMAGE_W:
-        h = int(img.shape[0] * config.VISION_IMAGE_W / img.shape[1])
-        img = cv2.resize(img, (config.VISION_IMAGE_W, h), interpolation=cv2.INTER_AREA)
+    if img is not None and img.shape[1] > width:
+        h = int(img.shape[0] * width / img.shape[1])
+        img = cv2.resize(img, (width, h), interpolation=cv2.INTER_AREA)
         jpeg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes()
     return base64.b64encode(jpeg).decode()
 
@@ -158,6 +180,20 @@ class Brain:
         msg = json.dumps({"worker_said": utterance_hi, **context}, ensure_ascii=False)
         return await self._chat(config.TEXT_MODEL, [{"role": "system", "content": TURN_SYSTEM},
                                                     {"role": "user", "content": msg}], max_tokens=250)
+
+    async def look_and_answer(self, utterance_hi: str, context: dict, head_jpeg: bytes | None,
+                              wrist_jpeg: bytes | None):
+        """The wearer asked about the thing in front of them: look again now, at full detail, and answer."""
+        if not self.enabled or not (head_jpeg or wrist_jpeg):
+            return None, 0.0
+        content = [{"type": "text", "text": json.dumps({"worker_said": utterance_hi, **context}, ensure_ascii=False)}]
+        for jpg in (head_jpeg, wrist_jpeg):
+            if jpg:
+                content.append({"type": "image_url", "image_url": {
+                    "url": "data:image/jpeg;base64," + _shrink_b64(jpg, 1024), "detail": "high"}})
+        return await self._chat(config.VISION_MODEL, [{"role": "system", "content": EYES_SYSTEM},
+                                                      {"role": "user", "content": content}],
+                                max_tokens=600, effort="low")
 
     def cost_usd(self) -> float:
         prices = {"gpt-6-luna": (0.10, 0.50), "gpt-5.6-luna": (0.20, 1.20), "gpt-5.4-mini": (0.75, 4.50)}

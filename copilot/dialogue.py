@@ -53,6 +53,10 @@ ASK_KINDS = ("question", "review", "followup")   # requests answered by talking,
 FOLLOWUP_RIGHT_WAY = ("तो सही तरीका क्या है?", "Then what is the right way?")
 REVIEW_THANKS = ("ठीक है, लिख लिया। धन्यवाद।", "Okay, noted. Thank you.")
 OPENING_QUESTION = ("आज कौन सा काम कर रहे हो?", "What task are you doing today?")
+# "what is this / which one / what colour…" → look again at full detail instead of answering from the last scene note
+LOOK_WORDS = ("क्या है", "कौन सा", "कौनसा", "कौन से", "कौन सी", "किसका", "किसकी", "किस चीज़", "कैसा है", "कैसी है",
+              "रंग", "कलर", "दिख रहा", "दिख रही", "पहचान", "नाम क्या", "what is", "which")
+DEICTIC = ("ये", "यह", "इस", "इसे", "इसका", "इसकी", "इसको", "वो", "वह", "उस", "हाथ में")
 FILLERS = ("ठीक है", "ओके", "ok", "okay", "हाँ", "हां", "हम्म", "अच्छा", "हे", "जी")
 PRIORITY = ["wrist_stream_lost", "head_blocked", "wrist_blocked", "head_dark", "wrist_dark", "head_no_hands",
             "head_blurry", "wrist_blurry", "head_bright", "wrist_bright", "head_hands_low", "too_fast", "head_shaky"]
@@ -310,6 +314,8 @@ class Copilot:
             self.asked_about.append("task")
             self.open_request("question", "task", *OPENING_QUESTION, "answer")
             return
+        if not self.opening_asked:
+            return  # the task question comes first
         c = self.vision_candidate
         if c and now - c["at"] <= 25 and now - self.last_prompt >= config.QUESTION_GAP_S:
             self.vision_candidate = None
@@ -352,7 +358,7 @@ class Copilot:
                    "asked_about": self.asked_about[-10:], "wearer_told_us": self.known[-10:], "pending_verify": pending,
                    "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:],
                    "where_things_are": self.where_things_are}
-            head = self.hub.latest.get("head")
+            head = self.hub.best_frame("head")
             now = time.time()
             # memory for "taken from where / put back?": two older head frames (~15 s and ~35 s ago)
             earlier = []
@@ -362,7 +368,7 @@ class Copilot:
                     earlier.append((now - old[-1][0], old[-1][1]))
             if head:
                 self.head_ring = [(t, j) for t, j in self.head_ring if now - t < 60] + [(now, head)]
-            res, dt = await self.brain.look(head, self.hub.latest.get("wrist"), ctx, earlier)
+            res, dt = await self.brain.look(head, self.hub.best_frame("wrist"), ctx, earlier)
             if not res:
                 continue
             self.stats["latency_vision"].append(round(dt, 2))
@@ -442,7 +448,20 @@ class Copilot:
                                     if r.get("review_id") in self.reviews else {})} if r else None),
                "scene": {k: v for k, v in self.scene.items() if k != "history"},
                "recent_steps": self.scene.get("history", [])[-5:], "wearer_told_us": self.known[-5:]}
-        res, dt = await self.brain.understand(text, ctx)
+        norm = text.replace("-", " ").replace("‐", " ")   # STT writes "कौन-सा"
+        looks = (not (r and r.get("review_id"))) and any(w in norm for w in LOOK_WORDS) and \
+            (any(w in norm.split() for w in DEICTIC) or "?" in text)
+        if looks:
+            res, dt = await self.brain.look_and_answer(text, ctx, self.hub.best_frame("head"), self.hub.best_frame("wrist"))
+            if res and res.get("object"):
+                obj = res["object"]
+                self.known.append(f'object in hand: {obj.get("name")} ({obj.get("colour")}, {obj.get("state")})')
+                self.emit({"type": "object_identified", "object": obj, "asked_hi": text,
+                           "video_span": [round(max(0, t0 - 2), 2), round(t1, 2)], "confidence": obj.get("confidence")})
+            if not res:
+                res, dt = await self.brain.understand(text, ctx)
+        else:
+            res, dt = await self.brain.understand(text, ctx)
         if dt:
             self.stats["latency_turn"].append(round(dt, 2))
         res = res or {"intent": "answer" if r and r["kind"] in ASK_KINDS else "other"}

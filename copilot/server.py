@@ -8,6 +8,7 @@ Hub -> phone:
   binary PCM16 24 kHz mono assistant speech (head phone only)
 """
 import asyncio
+import collections
 import json
 import logging
 import struct
@@ -32,6 +33,7 @@ class Hub:
         self.phones: dict[str, WebSocket] = {}
         self.clocks: dict[str, ClockSync] = {}
         self.latest: dict[str, bytes] = {}
+        self.recent: dict[str, "collections.deque"] = {}
         self.analyzers: dict[str, StreamAnalyzer] = {}
         self.dash_queues: set[asyncio.Queue] = set()
         self.voice_role = "head"  # the phone with the mic + earphone
@@ -68,6 +70,15 @@ class Hub:
                                                "mic": role == self.voice_role}))
             except Exception:
                 pass
+
+    def best_frame(self, role: str, seconds: float = 1.5) -> bytes | None:
+        """Sharpest frame of the last `seconds` (moving hands blur the newest one)."""
+        rec = list(self.recent.get(role, ()))
+        if not rec:
+            return self.latest.get(role)
+        sharp = {m["t_ms"]: m["sharp"] for m in self.copilot.monitor.window(role, seconds + 0.5)}
+        cand = [(sharp[t], j) for t, j in rec if t in sharp and t >= rec[-1][0] - seconds * 1000]
+        return max(cand, key=lambda c: c[0])[1] if cand else rec[-1][1]
 
     def analyzer(self, role: str) -> StreamAnalyzer:
         if role not in self.analyzers:
@@ -193,6 +204,10 @@ async def ws_phone(ws: WebSocket):
                 payload = b[9:]
                 if kind == 1:
                     hub.latest[role] = payload
+                    rec = hub.recent.setdefault(role, collections.deque())
+                    rec.append((hub_ms, payload))        # last ~2 s, so the sharpest frame can be picked
+                    while rec and rec[0][0] < hub_ms - 2000:
+                        rec.popleft()
                     hub.analyzer(role).submit(payload, hub_ms)
                     if hub.session:
                         hub.session.frame(role, payload, hub_ms, phone_ms)
