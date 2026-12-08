@@ -115,6 +115,19 @@ uv run python tools/bench_vision.py samples/head.jpg samples/wrist.jpg
 3. `proof_video.py` makes one video per session you can watch: both cameras, both voices, subtitles (turn them on in VLC or QuickTime).
 4. `bench_vision.py` compares OpenAI models on real frames: speed, tokens and cost.
 
+## Flow test (the whole agreed conversation, no phones)
+
+```bash
+uv run python tools/flow_test.py
+```
+
+Runs the real dialogue logic for 320 s of session time (2x speed) against a scripted world and a scripted wearer:
+opening questions (task, things used, where things go when done) → expectations built → wearer looks up →
+correction + verified fix → cloth dropped → low confidence → "is this right?" → "no, it's wrong" → "then what's the
+right way?" → right way saved → wrist covered → fix verified → cloth put apart on purpose → "that's right" → saved as
+correct → "ये क्या है?" ("what is this?") → object answered → "बाद में" ("later") → silence. The Hindi answers are understood by the real model
+(`--offline` uses rule-based stand-ins). It prints a pass/fail list and writes `reports/flow-test-*.md`.
+
 ## Testing without phones
 
 ```bash

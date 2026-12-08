@@ -95,7 +95,8 @@ If open_request.kind is "review" (the assistant asked whether a doubtful step wa
   "verdict": "correct" (it was fine / intended) | "wrong" (not the right way) | "hurry" (wrong, done because of hurry
              or a shortcut) | "unsure",
   "reason": why it was done that way (English) or null,
-  "correct_way": what should be done / where it belongs (English) or null,
+  "correct_way": what should be done / where it belongs (English) – ONLY if the worker said it in THIS reply;
+                 never fill it from the doubt, the scene or common sense (then the assistant asks them). Else null,
   "will_show": true if they say they will show it ("मैं दिखाता हूँ", "यहाँ रखते हैं" while doing it), else false.
 Use intent "answer" for these replies.
 Reply (reply_hi/reply_en) only when the worker asked something or clearly expects an answer; for "ok", "yes",

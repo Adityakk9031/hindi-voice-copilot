@@ -418,9 +418,9 @@ class Copilot:
                 dbt = {"code": "other", "what_en": scene["confidence_reason"], "since_s": 6,
                        "say_en": "Is this the right way?", "say_hi": "क्या ये सही तरीका है?"}
             self.prev_conf = conf if isinstance(conf, (int, float)) else None
-            if dbt and dbt.get("say_hi") and time.time() - self.doubt_seen.get(dbt.get("code"), 0) > 45:
+            if dbt and dbt.get("say_hi") and time.time() > self.doubt_seen.get(dbt.get("code"), 0):
                 # Low-confidence moment: mark it on the timeline now, even if it never gets asked
-                self.doubt_seen[dbt.get("code")] = time.time()
+                self.doubt_seen[dbt.get("code")] = time.time() + 45   # one flag per event
                 ago = min(max(float(dbt.get("since_s") or 0), 0), 60)
                 t_now = self.t()
                 span = [round(max(0, t_now - dt - ago - 4), 2), round(t_now, 2)]
@@ -528,12 +528,12 @@ class Copilot:
                        "answer_hi": text, "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},
                        "video_span": r["video_span"], "answered_at": [round(t0, 2), round(t1, 2)]})
             self.close_request("answered")
-            if res.get("answer_en"):
-                self.known.append(f'{r["en"]} -> {res["answer_en"]}')
-                if any(q[0] == r["code"] for q in OPENING_QUESTIONS):
-                    self.task_context[r["code"]] = res["answer_en"]
-                    self.emit({"type": "task_context", "key": r["code"], "value_en": res["answer_en"], "said_hi": text})
-                    asyncio.create_task(self._make_plan())   # refine the expectations with every opening answer
+            ans = res.get("answer_en") or text          # the model sometimes leaves the summary empty: keep their words
+            self.known.append(f'{r["en"]} -> {ans}')
+            if any(q[0] == r["code"] for q in OPENING_QUESTIONS):
+                self.task_context[r["code"]] = ans
+                self.emit({"type": "task_context", "key": r["code"], "value_en": ans, "said_hi": text})
+                asyncio.create_task(self._make_plan())   # refine the expectations with every opening answer
             self.say(*PHRASES["noted"], kind="ack")
         elif intent == "answer" and not r and res.get("answer_en") and len(words) >= 3:
             # the wearer explained something without being asked – just as valuable as an answered question
@@ -611,6 +611,10 @@ class Copilot:
         if not rv:
             return
         v = rv["verdict"]
+        # the wearer has spoken about this kind of doubt: don't ask it again this session (unanswered: a while later)
+        self.doubt_seen[rv["code"]] = time.time() + (900 if rv["statements"] else 90)
+        if self.doubt_candidate and self.doubt_candidate["code"] == rv["code"]:
+            self.doubt_candidate = None
         rv["confidence"] = ("confirmed_correct" if v == "correct" else
                             "confirmed_wrong_with_fix" if v in ("wrong", "hurry") and rv["correct_way"] else
                             "confirmed_wrong" if v in ("wrong", "hurry") else "low")
