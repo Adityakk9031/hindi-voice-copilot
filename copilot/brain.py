@@ -64,6 +64,21 @@ Your job: make this recording more useful to someone who was never in the room.
   A doubt should usually come with step_confidence below 0.4.
   `task_context_from_wearer` is what the worker said at the start (task, things used, where things go when done):
   a step that goes against it (e.g. they said folded clothes go on the left, one is put on the right) is a doubt.
+  STRONGEST SIGNALS – these are ALWAYS a doubt, whatever the task is called (even "gathering"/"collecting") and even if
+  the plan does not mention them, unless the wearer said that is where the thing belongs:
+    * a task item (cloth, utensil, food, tool, box) is now ON THE FLOOR, or was thrown/tossed/dropped, when it was in
+      hand, on the lap, bed, table or pile before (compare `earlier_head` frames and `where_things_are`)
+      -> code "hygiene_safety", step_confidence 0.2–0.3. Things already lying on the floor in the very first look as
+      the pile being worked from do not count.
+    * finished items (folded clothes, cut pieces, washed dishes) kept in two or more separate places instead of one
+      stack/bowl/rack, or one put down away from the others -> code "placed_apart", step_confidence 0.3.
+      This holds on the SAME surface too: two folded clothes lying in different spots of the bed/table (not on top of
+      each other) are "placed apart". Count the folded items you see and where each one lies.
+    * an item thrown or tossed (it jumped far between the earlier frames and now, landing crumpled or scattered
+      rather than placed) -> "not_put_back" or "placed_apart".
+  Write such items in `where_things_are` as e.g. "red cloth: ON FLOOR (dropped)" or "gray shirt: folded, APART from stack".
+  `doubts_already_asked` lists doubts the assistant already asked about: do not raise the SAME item again,
+  but a NEW item dropped or put apart is a new event – raise it.
   Raise a doubt only for something you actually see (not a guess), once per event, and NOT for camera problems.
   The worker may have had a good reason (hurry, a habit, a different method), so the question must be neutral and
   curious – never "you did it wrong". Hindi like: "नमक का डिब्बा यहीं रखना है?" / "ये कपड़ा अलग रखा, ये सही है?"

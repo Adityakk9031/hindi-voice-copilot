@@ -65,6 +65,7 @@ OPENING_QUESTION = OPENING_QUESTIONS[0][1:]
 LOOK_WORDS = ("क्या है", "कौन सा", "कौनसा", "कौन से", "कौन सी", "किसका", "किसकी", "किस चीज़", "कैसा है", "कैसी है",
               "रंग", "कलर", "दिख रहा", "दिख रही", "पहचान", "नाम क्या", "what is", "which")
 DEICTIC = ("ये", "यह", "इस", "इसे", "इसका", "इसकी", "इसको", "वो", "वह", "उस", "हाथ में")
+HESITATIONS = ("उह", "उम", "अं", "आ", "हम्म", "एम", "उम्म", "अम", "उ", "ह्म", "हम")
 FILLERS = ("ठीक है", "ओके", "ok", "okay", "हाँ", "हां", "हम्म", "अच्छा", "हे", "जी")
 PRIORITY = ["wrist_stream_lost", "head_blocked", "wrist_blocked", "head_dark", "wrist_dark", "head_no_hands",
             "head_blurry", "wrist_blurry", "head_bright", "wrist_bright", "head_hands_low", "too_fast", "head_shaky"]
@@ -117,6 +118,8 @@ class Copilot:
         self.done: list[str] = []
         self.asked_about: list[str] = []
         self.scene: dict = {}
+        self.vision_hands_at = 0.0   # last time the scene model saw hands in the head view
+        self.off_target_looks = 0    # consecutive looks that said the wrist camera is off target
         self.vision_candidate: dict | None = None
         self.question_candidate: dict | None = None
         self.opening_asked = False
@@ -305,6 +308,9 @@ class Copilot:
             return
         now = time.time()
         issues = self.monitor.issues()
+        if "head_no_hands" in issues and now - self.vision_hands_at < 15:
+            # the pixel hand detector misses hands that hold cloth; the scene model just saw them – don't nag
+            issues = {k: v for k, v in issues.items() if k != "head_no_hands"}
         r = self.open_req
         due = next((c for c in PRIORITY if c in issues and c in TEMPLATES and issues[c]["urgent"]
                     and self.code_cooldown.get(c, 0) <= now and now - self.last_spoke >= config.URGENT_GAP_S), None)
@@ -387,7 +393,9 @@ class Copilot:
                    "asked_about": self.asked_about[-10:], "wearer_told_us": self.known[-10:], "pending_verify": pending,
                    "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:],
                    "where_things_are": self.where_things_are,
-                   "task_context_from_wearer": self.task_context, "task_expectations": self.task_plan}
+                   "task_context_from_wearer": self.task_context, "task_expectations": self.task_plan,
+                   "doubts_already_asked": [f'{v["doubt_en"]} (at {v["flagged_at"]:.0f}s)' for v in
+                                            list(self.reviews.values())[-6:]]}
             head = self.hub.best_frame("head")
             now = time.time()
             # memory for "taken from where / put back?": two older head frames (~15 s and ~35 s ago)
@@ -409,6 +417,8 @@ class Copilot:
                 self.where_things_are = scene["where_things_are"][:300]
             self.emit({"type": "vision", "latency_s": round(dt, 2), "scene": scene,
                        "issue": res.get("issue"), "question": res.get("question"), "doubt": res.get("doubt")})
+            if scene.get("hands_visible_head"):
+                self.vision_hands_at = time.time()
             conf = scene.get("step_confidence")
             if isinstance(conf, (int, float)):
                 self.stats.setdefault("confidence", []).append(round(float(conf), 2))
@@ -437,6 +447,9 @@ class Copilot:
                 self.say(*PHRASES["ack"], kind="ack", request_id=r["id"])
                 continue
             iss, q = res.get("issue"), res.get("question")
+            self.off_target_looks = self.off_target_looks + 1 if iss and iss.get("code") == "wrist_off_target" else 0
+            if iss and iss.get("code") == "wrist_off_target" and self.off_target_looks < 2:
+                iss = None   # the under-wrist view is often odd for a moment; only say it if it stays off
             if iss and iss.get("code") == "variation":
                 # asking for a different hand/direction is useful data, but only once, and not in the first 3 minutes
                 if self.t() < 180 or "variation" in self.asked_about:
@@ -496,6 +509,11 @@ class Copilot:
                "task_context_from_wearer": self.task_context}
         norm = text.replace("-", " ").replace("‐", " ")   # STT writes "कौन-सा"
         asks_back = "?" in text or any(w in norm.split() for w in ("क्या", "कौन", "कैसे", "कहाँ", "क्यों", "कब", "कितना", "कितने"))
+        content = [w for w in (x.strip(" ?।.!,") for x in words) if w and w not in HESITATIONS]
+        if r and r["kind"] in ASK_KINDS and not content:
+            # only "उह…" – they are still thinking; keep the question open for the real answer
+            self.emit({**ev, "intent": "hesitation"})
+            return
         pre_acked = False
         if r and r["kind"] == "question" and len(words) >= 2 and not asks_back and self.open_req is r:
             # a plain answer to a plain question: acknowledge at once (~0.3 s) instead of after the model (~2 s);
@@ -537,17 +555,28 @@ class Copilot:
             self.last_review = None
             return
         la = self.last_answer
+        if r is None and la and time.time() - la["t"] < 8 and la.get("code") in self.task_context and \
+                intent in ("answer", "other") and not asks_back:
+            # the rest of an opening answer arrived just after the question closed ("उह… टीशर्ट, ड्रेस")
+            r = {"id": la["request_id"], "code": la["code"], "kind": "question"}
         if r and r["kind"] == "question" and self.open_req is not r and la and la["request_id"] == r["id"]:
             # The wearer paused mid-answer ("उह…") and the rest arrived as a second turn while the first was
             # being understood: add it to the same annotation, don't acknowledge twice.
             self.emit({"type": "annotation_more", "request_id": r["id"], "answer_hi": text,
                        "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},
                        "answered_at": [round(t0, 2), round(t1, 2)]})
+            if r["code"] in self.task_context:
+                # the rest of an opening answer: it often holds the real task ("…समेट रहा हूँ। फोल्ड कर रहा हूँ")
+                more = res.get("answer_en") or text
+                self.task_context[r["code"]] = f'{self.task_context[r["code"]]}; {more}'
+                self.emit({"type": "task_context", "key": r["code"], "value_en": self.task_context[r["code"]],
+                           "said_hi": text})
+                asyncio.create_task(self._make_plan())
             return
         if r and r["kind"] == "question" and self.open_req is not r:
             r = None  # that question was already closed (timed out) – treat as a fresh remark
         if r and r["kind"] == "question" and intent in ("answer", "other", "done"):
-            self.last_answer = {"request_id": r["id"], "t": time.time()}
+            self.last_answer = {"request_id": r["id"], "t": time.time(), "code": r["code"]}
             self.stats["answered"] += 1
             self.emit({"type": "annotation", "request_id": r["id"], "about": r["code"], "question_en": r["en"],
                        "answer_hi": text, "answer_en": res.get("answer_en"), "labels": res.get("labels") or {},
@@ -638,7 +667,7 @@ class Copilot:
             return
         v = rv["verdict"]
         # the wearer has spoken about this kind of doubt: don't ask it again this session (unanswered: a while later)
-        self.doubt_seen[rv["code"]] = time.time() + (900 if rv["statements"] else 90)
+        self.doubt_seen[rv["code"]] = time.time() + (120 if rv["statements"] else 90)
         if self.doubt_candidate and self.doubt_candidate["code"] == rv["code"]:
             self.doubt_candidate = None
         rv["confidence"] = ("confirmed_correct" if v == "correct" else
