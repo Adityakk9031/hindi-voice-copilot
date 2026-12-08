@@ -49,6 +49,7 @@ PHRASES = {
 }
 SNOOZE_WORDS = ("बाद में", "चुप", "रुको", "बस करो", "मत बोलो")
 REPEAT_WORDS = ("दोबारा", "फिर से", "समझ नहीं", "क्या बोला", "क्या कहा", "सुनाई नहीं", "फिर बोलो")
+OPENING_QUESTION = ("आज कौन सा काम कर रहे हो?", "What task are you doing today?")
 FILLERS = ("ठीक है", "ओके", "ok", "okay", "हाँ", "हां", "हम्म", "अच्छा", "हे", "जी")
 PRIORITY = ["wrist_stream_lost", "head_blocked", "wrist_blocked", "head_dark", "wrist_dark", "head_no_hands",
             "head_blurry", "wrist_blurry", "head_bright", "wrist_bright", "head_hands_low", "too_fast", "head_shaky"]
@@ -67,6 +68,8 @@ class Copilot:
     def reset(self):
         """Fresh conversation state for a new session (connections and caches are kept)."""
         self.last_answer = None
+        self.question_candidate = None
+        self.opening_asked = False
         self.session_started = time.time()
         self.last_prompt = 0.0      # last assistant-initiated correction/question (replies and acks don't count)
         self.last_heard = 0.0       # last time the wearer finished speaking
@@ -90,6 +93,8 @@ class Copilot:
         self.asked_about: list[str] = []
         self.scene: dict = {}
         self.vision_candidate: dict | None = None
+        self.question_candidate: dict | None = None
+        self.opening_asked = False
         self.vision_check_now = asyncio.Event()
         self.speech_start_t: float | None = None
         self.last_issue_set: set[str] = set()
@@ -152,6 +157,7 @@ class Copilot:
             return
         if self.speak_task and not self.speak_task.done():
             self.speak_task.cancel()
+        self.speak_task = None
         await self.tts.cancel()
         await self.hub.to_head({"type": "tts_stop"})
         if self.session:
@@ -165,7 +171,7 @@ class Copilot:
         """Render all fixed Hindi phrases once, so common corrections play instantly and cost nothing."""
         if not self.voice_on:
             return
-        texts = [v[0] for v in TEMPLATES.values()] + [v[3] for v in TEMPLATES.values()] + [v[0] for v in PHRASES.values()]
+        texts = [v[0] for v in TEMPLATES.values()] + [v[3] for v in TEMPLATES.values()] + [v[0] for v in PHRASES.values()] + [OPENING_QUESTION[0]]
         cache = config.CACHE_DIR / "tts"
         cache.mkdir(parents=True, exist_ok=True)
         for txt in texts:
@@ -279,25 +285,30 @@ class Copilot:
             st = self.issue_started.get(code, self.t())
             self.open_request("correction", code, hi, en, verify, alt, span=[round(st, 2), round(self.t(), 2)])
             return
-        # scene-model suggestions: only during a natural pause, and never too often
-        c = self.vision_candidate
-        if not c or now - c["at"] > 25:
+        # scene-model suggestions: questions and corrections the pixel checks can't see
+        quiet = now - self.last_spoke >= 4 and now - self.last_heard >= 4     # nobody is mid-sentence
+        if not quiet:
             return
-        quiet = now - self.last_spoke >= 6 and now - self.last_heard >= 6      # nobody is mid-conversation
-        if c["kind"] == "question":
-            # questions: never while the assistant just prompted; prefer a calm moment, but don't wait forever
-            since = now - max(self.last_prompt, self.session_started)
-            ok = quiet and since >= (10 if self.last_prompt == 0 else config.QUESTION_GAP_S) and \
-                (self.monitor.hands_idle() or since >= 2 * config.QUESTION_GAP_S)
-        else:
-            ok = quiet and now - self.last_prompt >= config.QUESTION_GAP_S
-        if ok:
+        since_start = now - self.session_started
+        if not self.opening_asked and since_start >= 8:
+            # Ask about the task once at the start, so every later step has context (and a label).
+            self.opening_asked = True
+            self.asked_about.append("task")
+            self.open_request("question", "task", *OPENING_QUESTION, "answer")
+            return
+        c = self.vision_candidate
+        if c and now - c["at"] <= 25 and now - self.last_prompt >= config.QUESTION_GAP_S:
             self.vision_candidate = None
-            if c["kind"] == "question":
-                self.asked_about.append(c["about"])
-                self.open_request("question", c["about"], c["say_hi"], c["say_en"], "answer")
-            else:
-                self.open_request("correction", c["code"], c["say_hi"], c["say_en"], c["verify"])
+            self.open_request("correction", c["code"], c["say_hi"], c["say_en"], c["verify"])
+            return
+        q = self.question_candidate
+        if q and now - q["at"] <= 30 and q["about"] not in self.asked_about:
+            since = now - self.last_prompt
+            # a calm moment is best, but if the hands never stop, ask anyway after a while
+            if since >= config.QUESTION_GAP_S and (self.monitor.hands_idle() or since >= 1.6 * config.QUESTION_GAP_S):
+                self.question_candidate = None
+                self.asked_about.append(q["about"])
+                self.open_request("question", q["about"], q["say_hi"], q["say_en"], "answer")
 
     async def vision_loop(self):
         while True:
@@ -331,8 +342,8 @@ class Copilot:
             if iss and iss.get("say_hi") and iss.get("code") not in self.code_cooldown:
                 self.vision_candidate = {"kind": "correction", "at": time.time(), **iss,
                                          "verify": iss.get("verify") or "vision:Was the request carried out?"}
-            elif q and q.get("say_hi") and q.get("about") not in self.asked_about:
-                self.vision_candidate = {"kind": "question", "at": time.time(), **q}
+            if q and q.get("say_hi") and q.get("about") not in self.asked_about:
+                self.question_candidate = {"kind": "question", "at": time.time(), **q}
 
     # ------------------------------------------------------------------ listening
     async def mic(self, pcm: bytes):

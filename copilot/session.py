@@ -81,6 +81,8 @@ class Session:
     def __init__(self, assistant_on: bool, label: str = ""):
         self.t0_ms = time.time() * 1000
         stamp = time.strftime("%Y%m%d-%H%M%S")
+        import re
+        label = re.sub(r"[^a-zA-Z0-9_-]+", "-", label).strip("-").lower()   # no spaces in folder names
         self.id = f"{stamp}-{'with' if assistant_on else 'without'}{('-' + label) if label else ''}"
         self.dir = config.SESSIONS_DIR / self.id
         self.dir.mkdir(parents=True)
@@ -116,7 +118,12 @@ class Session:
         self.mic_bytes += len(pcm)
 
     def assistant_audio(self, pcm: bytes):
-        self.say_chunks.append((self.t(), pcm))
+        # streamed TTS chunks can split a 16-bit sample in two – keep the odd byte for the next chunk
+        pcm = getattr(self, "_say_carry", b"") + pcm
+        self._say_carry = pcm[len(pcm) // 2 * 2:]
+        pcm = pcm[:len(pcm) // 2 * 2]
+        if pcm:
+            self.say_chunks.append((self.t(), pcm))
 
     def assistant_cut(self):
         self.say_cuts.append(self.t())

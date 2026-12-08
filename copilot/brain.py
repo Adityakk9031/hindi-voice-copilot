@@ -25,6 +25,7 @@ Image 2 = wrist camera strapped UNDER the right wrist, looking along the palm to
 the held object from below/close up, so a partial, tilted, close or moving view of fingers, palm and cloth is NORMAL and fine.
 Only call the wrist camera off-target (wrist_off_target) if it shows no hand and no object at all – e.g. only ceiling,
 floor or the body – in this frame AND the head camera shows the right hand actively holding something.
+Cloth or the held object filling the wrist view is GOOD (that is the grip), never an issue.
 The wearer is a worker with little schooling who speaks Hindi.
 
 Your job: make this recording more useful to someone who was never in the room.
@@ -55,6 +56,8 @@ repeat (did not understand / asks to repeat), question (asks the assistant somet
 Extract useful dataset labels from answers (object names, purpose, quantity, reason, next step) in English.
 Reply (reply_hi/reply_en) only when the worker asked something or clearly expects an answer; for "ok", "yes",
 "हाँ", "ठीक है" and other acknowledgements set reply_hi to null.
+"ये क्या है?" / "what is this?" means the object in their hands or in view (use scene.objects_in_hand / task_step),
+not the assistant's instruction – unless they clearly ask what the assistant meant.
 A reply must ANSWER them as a statement, using the scene: never echo their question back, never answer with a question.
 If they ask what to do next, suggest the natural next step you can see (e.g. fold the next cloth) – they decide.
 If they ask "is this okay?", answer about the recording (hands/cloth visible or not), not about their skill.
