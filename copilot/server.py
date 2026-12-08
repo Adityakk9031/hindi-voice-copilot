@@ -212,6 +212,9 @@ async def ws_phone(ws: WebSocket):
                     hub.clocks[role].add(d["t0"], d["tp"], now_ms())
                 elif d["type"] == "log":
                     log.info("[%s] %s", role, d.get("msg"))
+                    m = str(d.get("msg") or "")
+                    if any(w in m for w in ("FROZE", "STOPPED", "PAUSED", "ERROR")):
+                        hub.dash({"type": "alarm", "text": f"⚠ {str(role).upper()} PHONE: {m}"})
             elif msg.get("bytes") and role:
                 b = msg["bytes"]
                 kind = b[0]

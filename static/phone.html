@@ -16,6 +16,7 @@
 </style>
 </head>
 <body>
+<div id="tap" onclick="tapResume()" style="display:none;position:fixed;inset:0;z-index:9;background:#c0392b;color:#fff;font-size:34px;font-weight:bold;align-items:center;justify-content:center;text-align:center">TAP HERE<br>to turn the sound back on</div>
 <h1>Co-pilot camera</h1>
 <div class="roles" id="roles">
   <button onclick="start('head')">सिर / HEAD<br><small>camera + mic + earphones</small></button>
@@ -67,7 +68,7 @@ function connect() {
   };
 }
 
-let mediaStarted = false, micStream = null, micNode = null, micBusy = false;
+let mediaStarted = false, micStream = null, micNode = null, micBusy = false, camStream = null, framesStarted = false;
 function report(msg) {            // show on the phone and send to the hub log
   $('voiceinfo').textContent = msg;
   try { ws && ws.readyState === 1 && ws.send(JSON.stringify({type:'log', msg})); } catch (e) {}
@@ -80,8 +81,9 @@ async function startMedia() {
         video: { facingMode: {ideal:'environment'}, width:{ideal:cfg.w}, height:{ideal:cfg.h}, frameRate:{ideal:cfg.fps} },
         audio: false,
       });
+      camStream = stream;
       const v = $('v'); v.srcObject = stream; await v.play();
-      startFrames(v);
+      if (!framesStarted) { framesStarted = true; startFrames(v); startWatchdog(v); }
     } catch (e) { mediaStarted = false; report('CAMERA ERROR: ' + e.name + ' ' + e.message); return; }
   }
   status(`Connected: ${role.toUpperCase()}`, 'ok');
@@ -108,6 +110,38 @@ async function setMic(on) {
     }
   } catch (e) { report('MIC ERROR: ' + e.name + ' ' + e.message + ' – allow microphone for this site in Chrome'); }
   micBusy = false;
+}
+
+// Android can freeze the camera or mute the mic (Bluetooth earphones switching mode, a notification, the
+// assistant button…) while the page keeps running: the hub then gets the same picture and silence. Detect it and
+// restart them; if sound playback is blocked, ask for one tap.
+function startWatchdog(v) {
+  let lastVT = -1, lastMove = Date.now(), fixing = false;
+  setInterval(async () => {
+    if (fixing) return;
+    if (v.currentTime !== lastVT) { lastVT = v.currentTime; lastMove = Date.now(); }
+    const vt = camStream && camStream.getVideoTracks()[0];
+    if (mediaStarted && (Date.now() - lastMove > 3000 || (vt && vt.readyState === 'ended'))) {
+      fixing = true; report('CAMERA FROZE – restarting it');
+      try { camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      mediaStarted = false; await startMedia(); lastMove = Date.now(); fixing = false; return;
+    }
+    const mt = micStream && micStream.getAudioTracks()[0];
+    if (mt && (mt.readyState === 'ended' || mt.muted) && !micBusy) {
+      fixing = true; report('MIC STOPPED – restarting it');
+      try { micStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+      micStream = null; if (micNode) { micNode.disconnect(); micNode = null; }
+      await setMic(true); fixing = false; return;
+    }
+    if (audioCtx && audioCtx.state !== 'running') {
+      try { await audioCtx.resume(); } catch (e) {}
+      if (audioCtx.state !== 'running') { $('tap').style.display = 'flex'; report('SOUND PAUSED – tap the phone screen'); }
+    }
+  }, 1000);
+}
+async function tapResume() {
+  try { await audioCtx.resume(); } catch (e) {}
+  if (audioCtx.state === 'running') { $('tap').style.display = 'none'; report('sound back on'); }
 }
 
 function startFrames(v) {

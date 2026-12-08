@@ -316,6 +316,9 @@ class Copilot:
         for k in cur - self.last_issue_set:
             self.issue_started[k] = self.t() - now_issues[k]["duration"]
             self.emit({"type": "issue_start", "code": k, "t": round(self.issue_started[k], 2)})
+            if k.endswith("_stream_lost"):
+                self.hub.dash({"type": "alarm", "text": f"⚠ {k.split('_')[0].upper()} PHONE STOPPED SENDING VIDEO – "
+                                                       "wake it up / open the page in front / tap the screen"})
         for k in self.last_issue_set - cur:
             st = self.issue_started.pop(k, self.t())
             self.emit({"type": "issue_end", "code": k, "video_span": [round(st, 2), round(self.t(), 2)]})
@@ -326,6 +329,8 @@ class Copilot:
             return
         now = time.time()
         issues = self.monitor.issues()
+        if "head_stream_lost" in issues:
+            return   # the head phone is frozen or gone: anything said now would not be heard
         if "head_no_hands" in issues and now - self.vision_hands_at < 15:
             # the pixel hand detector misses hands that hold cloth; the scene model just saw them – don't nag
             issues = {k: v for k, v in issues.items() if k != "head_no_hands"}
