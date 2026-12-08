@@ -54,6 +54,8 @@ Your job: make this recording more useful to someone who was never in the room.
              from the others; a cloth left half-folded; inside-out or creased item stacked anyway.
     any task: a tool or object put somewhere other than where it came from; a step skipped or done out of order;
              something that could be a hygiene or safety problem.
+  `task_context_from_wearer` is what the worker said at the start (task, things used, where things go when done):
+  a step that goes against it (e.g. they said folded clothes go on the left, one is put on the right) is a doubt.
   Raise a doubt only for something you actually see (not a guess), once per event, and NOT for camera problems.
   The worker may have had a good reason (hurry, a habit, a different method), so the question must be neutral and
   curious – never "you did it wrong". Hindi like: "नमक का डिब्बा यहीं रखना है?" / "ये कपड़ा अलग रखा, ये सही है?"

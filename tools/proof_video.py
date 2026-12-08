@@ -43,6 +43,8 @@ def build_srt(sdir: Path) -> Path:
             cues.append([t, 1.5, "✋ wearer interrupted – assistant stops"])
         elif typ == "issue_start":
             cues.append([t, 2.0, f"⚠ {e.get('code')}"])
+        elif typ == "task_context":
+            cues.append([t, 3.5, f"📋 {e.get('key')}: {e.get('value_en')}"])
         elif typ == "object_identified":
             o = e.get("object") or {}
             cues.append([t, 3.0, f"👁 {o.get('name')} – {o.get('colour')}, {o.get('state')} ({o.get('confidence')})"])

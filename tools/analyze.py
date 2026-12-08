@@ -82,6 +82,7 @@ def event_stats(ev):
         "annotation_examples": [f'{a["video_span"]}: {a.get("about")} → {a.get("answer_en") or a.get("answer_hi")}' for a in labels[:8]],
         "low_confidence": c["low_confidence"],
         "objects_identified": c["object_identified"],
+        "task_context": {e["key"]: e["value_en"] for e in ev if e["type"] == "task_context"},
         "phone_dropouts": c["phone_disconnected"],
         "reviews": [e for e in ev if e["type"] == "review"],
     }
@@ -180,6 +181,8 @@ def main():
         lines += ["", f"## {n}", "", "Problem seconds by type: " + json.dumps({k: round(v) for k, v in e["problem_seconds"].items()})]
         if e["annotation_examples"]:
             lines += ["", "Labels gained from the wearer:"] + [f"- {x}" for x in e["annotation_examples"]]
+        if e["task_context"]:
+            lines += ["", "Task context from the wearer (opening questions):"] + [f"- {k}: {v}" for k, v in e["task_context"].items()]
         if e["reviews"]:
             lines += ["", "Low-confidence moments and what the wearer said:"]
             for r in e["reviews"]:

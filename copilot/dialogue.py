@@ -53,7 +53,14 @@ REPEAT_WORDS = ("दोबारा", "फिर से", "समझ नही�
 ASK_KINDS = ("question", "review", "followup")   # requests answered by talking, not by fixing the camera
 FOLLOWUP_RIGHT_WAY = ("तो सही तरीका क्या है?", "Then what is the right way?")
 REVIEW_THANKS = ("ठीक है, लिख लिया। धन्यवाद।", "Okay, noted. Thank you.")
-OPENING_QUESTION = ("आज कौन सा काम कर रहे हो?", "What task are you doing today?")
+# Asked one after another at the start: the task, the things used, and what "done right" looks like.
+# The answers become labels for the whole recording and the baseline for spotting doubtful steps later.
+OPENING_QUESTIONS = [
+    ("task", "आज कौन सा काम कर रहे हो?", "What task are you doing today?"),
+    ("items", "इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?", "Which things will you use for it?"),
+    ("done_state", "काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?", "When it is done, where and how will things be kept?"),
+]
+OPENING_QUESTION = OPENING_QUESTIONS[0][1:]
 # "what is this / which one / what colour…" → look again at full detail instead of answering from the last scene note
 LOOK_WORDS = ("क्या है", "कौन सा", "कौनसा", "कौन से", "कौन सी", "किसका", "किसकी", "किस चीज़", "कैसा है", "कैसी है",
               "रंग", "कलर", "दिख रहा", "दिख रही", "पहचान", "नाम क्या", "what is", "which")
@@ -78,6 +85,8 @@ class Copilot:
         self.last_answer = None
         self.question_candidate = None
         self.opening_asked = False
+        self.opening_queue = list(OPENING_QUESTIONS)
+        self.task_context: dict[str, str] = {}   # task / items / done_state, from the wearer's own words
         self.doubt_candidate = None
         self.reviews: dict[str, dict] = {}      # request id -> low-confidence review being filled in
         self.doubt_seen: dict[str, float] = {}  # code -> time last flagged (one flag per event)
@@ -185,7 +194,7 @@ class Copilot:
         """Render all fixed Hindi phrases once, so common corrections play instantly and cost nothing."""
         if not self.voice_on:
             return
-        texts = [v[0] for v in TEMPLATES.values()] + [v[3] for v in TEMPLATES.values()] + [v[0] for v in PHRASES.values()] + [OPENING_QUESTION[0], FOLLOWUP_RIGHT_WAY[0], REVIEW_THANKS[0]]
+        texts = [v[0] for v in TEMPLATES.values()] + [v[3] for v in TEMPLATES.values()] + [v[0] for v in PHRASES.values()] + [q[1] for q in OPENING_QUESTIONS] + [FOLLOWUP_RIGHT_WAY[0], REVIEW_THANKS[0]]
         cache = config.CACHE_DIR / "tts"
         cache.mkdir(parents=True, exist_ok=True)
         for txt in texts:
@@ -303,7 +312,9 @@ class Copilot:
                 self._finish_review(r["review_id"])
             elif r["kind"] == "question" and r["code"] in self.asked_about:
                 self.asked_about.remove(r["code"])   # it may be asked again later
-                if r["code"] == "task":
+                opener = next((q for q in OPENING_QUESTIONS if q[0] == r["code"]), None)
+                if opener:
+                    self.opening_queue.insert(0, opener)   # ask it again once the problem is fixed
                     self.opening_asked = False
         if self.open_req:
             return
@@ -323,14 +334,14 @@ class Copilot:
         if not quiet:
             return
         since_start = now - self.session_started
-        if not self.opening_asked and since_start >= 8:
-            # Ask about the task once at the start, so every later step has context (and a label).
-            self.opening_asked = True
-            self.asked_about.append("task")
-            self.open_request("question", "task", *OPENING_QUESTION, "answer")
+        if self.opening_queue:
+            # opening conversation: understand the task before anything else
+            if since_start >= 8:
+                code, hi, en = self.opening_queue.pop(0)
+                self.asked_about.append(code)
+                self.open_request("question", code, hi, en, "answer")
             return
-        if not self.opening_asked:
-            return  # the task question comes first
+        self.opening_asked = True
         c = self.vision_candidate
         if c and now - c["at"] <= 25 and now - self.last_prompt >= config.QUESTION_GAP_S:
             self.vision_candidate = None
@@ -372,7 +383,8 @@ class Copilot:
             ctx = {"session_minute": round(self.t() / 60, 1), "already_said": self.said[-8:], "done": self.done[-10:],
                    "asked_about": self.asked_about[-10:], "wearer_told_us": self.known[-10:], "pending_verify": pending,
                    "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:],
-                   "where_things_are": self.where_things_are}
+                   "where_things_are": self.where_things_are,
+                   "task_context_from_wearer": self.task_context}
             head = self.hub.best_frame("head")
             now = time.time()
             # memory for "taken from where / put back?": two older head frames (~15 s and ~35 s ago)
@@ -462,7 +474,8 @@ class Copilot:
                                  **({"doubtful_step": self.reviews[r["review_id"]]["doubt_en"]}
                                     if r.get("review_id") in self.reviews else {})} if r else None),
                "scene": {k: v for k, v in self.scene.items() if k != "history"},
-               "recent_steps": self.scene.get("history", [])[-5:], "wearer_told_us": self.known[-5:]}
+               "recent_steps": self.scene.get("history", [])[-5:], "wearer_told_us": self.known[-5:],
+               "task_context_from_wearer": self.task_context}
         norm = text.replace("-", " ").replace("‐", " ")   # STT writes "कौन-सा"
         looks = (not (r and r.get("review_id"))) and any(w in norm for w in LOOK_WORDS) and \
             (any(w in norm.split() for w in DEICTIC) or "?" in text)
@@ -506,6 +519,9 @@ class Copilot:
             self.close_request("answered")
             if res.get("answer_en"):
                 self.known.append(f'{r["en"]} -> {res["answer_en"]}')
+                if any(q[0] == r["code"] for q in OPENING_QUESTIONS):
+                    self.task_context[r["code"]] = res["answer_en"]
+                    self.emit({"type": "task_context", "key": r["code"], "value_en": res["answer_en"], "said_hi": text})
             self.say(*PHRASES["noted"], kind="ack")
         elif intent == "answer" and not r and res.get("answer_en") and len(words) >= 3:
             # the wearer explained something without being asked – just as valuable as an answered question
