@@ -74,6 +74,8 @@ Your job: make this recording more useful to someone who was never in the room.
       stack/bowl/rack, or one put down away from the others -> code "placed_apart", step_confidence 0.3.
       This holds on the SAME surface too: two folded clothes lying in different spots of the bed/table (not on top of
       each other) are "placed apart". Count the folded items you see and where each one lies.
+    * a cloth/item left half-done (half-folded, crumpled, partly cut) and put down or stacked while the wearer moves
+      on to the next one -> code "left_unfinished", step_confidence 0.3.
     * an item thrown or tossed (it jumped far between the earlier frames and now, landing crumpled or scattered
       rather than placed) -> "not_put_back" or "placed_apart".
   Write such items in `where_things_are` as e.g. "red cloth: ON FLOOR (dropped)" or "gray shirt: folded, APART from stack".
