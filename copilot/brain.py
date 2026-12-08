@@ -54,6 +54,14 @@ Your job: make this recording more useful to someone who was never in the room.
              from the others; a cloth left half-folded; inside-out or creased item stacked anyway.
     any task: a tool or object put somewhere other than where it came from; a step skipped or done out of order;
              something that could be a hygiene or safety problem.
+  `task_expectations` (when present) is the plan made from the worker's own description: normal steps, where
+  things belong, what a correct result looks like, and slips to watch for. Score the CURRENT moment against it:
+  scene.step_confidence = 0.0–1.0, how sure you are that what you see now matches the correct way
+  (0.8–1.0 on track – an unfinished step that is going normally counts as on track; 0.5–0.7 can't tell from these
+  frames; below 0.4 only when something VISIBLE goes against the expectations, e.g. an item on the floor, put away
+  from where it belongs, left half-done while moving on). Not knowing the cloth's name is not a reason to lower it.
+  Give scene.confidence_reason in a few English words whenever step_confidence < 0.7.
+  A doubt should usually come with step_confidence below 0.4.
   `task_context_from_wearer` is what the worker said at the start (task, things used, where things go when done):
   a step that goes against it (e.g. they said folded clothes go on the left, one is put on the right) is a doubt.
   Raise a doubt only for something you actually see (not a guess), once per event, and NOT for camera problems.
@@ -69,7 +77,7 @@ Reply ONLY with JSON:
 {{"scene": {{"task": str, "task_step": str,
             "objects_in_hand": [str – specific: kind + colour + pattern/material + state, e.g. "blue checked cotton shirt, half-folded"],
             "objects_in_view": [str – the other main things in the work area, same detail], "hands_visible_head": bool, "grip_visible_wrist": bool,
-            "where_things_are": str}},
+            "where_things_are": str, "step_confidence": number, "confidence_reason": str|null}},
  "doubt": null | {{"code": one of ["not_put_back", "placed_apart", "left_unfinished", "different_method", "order_changed",
                                    "hygiene_safety", "other"],
                   "what_en": str, "say_en": str, "say_hi": str, "since_s": number}},
@@ -100,6 +108,19 @@ If they ask "is this okay?", answer about the recording (hands/cloth visible or 
 Write replies as very short simple Hindi (Devanagari, max 8 words) plus English.
 Reply ONLY with JSON:
 {"intent": str, "answer_en": str|null, "labels": {}, "reply_hi": str|null, "reply_en": str|null}"""
+
+
+PLAN_SYSTEM = """A worker is about to record a household task (first-person video for teaching robots). At the start the
+assistant asked them about it; their answers (English, may be partial) are in `task_context_from_wearer`.
+Turn this into what a careful observer should expect to see, so later moments can be scored against it.
+Use common knowledge of how this task is normally done well at home in India, plus what the worker said
+(what they said wins). Keep every list short and concrete (max 6 items each, max 15 words per item), in English.
+Reply ONLY with JSON:
+{"task": str,
+ "steps": [str],                      // the normal order of steps
+ "where_things_belong": [str],        // where each main object should start / end up (e.g. "folded clothes: stacked on the left")
+ "done_right_looks_like": [str],      // checkable signs of a correct result
+ "watch_for": [str]}                  // likely slips worth asking about (not put back, dropped, left unfinished, unhygienic...)"""
 
 
 EYES_SYSTEM = """You are the eyes and voice of an assistant guiding a worker who records first-person video for robot learning.
@@ -182,6 +203,14 @@ class Brain:
         msg = json.dumps({"worker_said": utterance_hi, **context}, ensure_ascii=False)
         return await self._chat(config.TEXT_MODEL, [{"role": "system", "content": TURN_SYSTEM},
                                                     {"role": "user", "content": msg}], max_tokens=250)
+
+    async def plan_task(self, task_context: dict):
+        """Opening answers -> expectations of the correct way, used to score every later moment."""
+        if not self.enabled:
+            return None, 0.0
+        msg = json.dumps({"task_context_from_wearer": task_context}, ensure_ascii=False)
+        return await self._chat(config.TEXT_MODEL, [{"role": "system", "content": PLAN_SYSTEM},
+                                                    {"role": "user", "content": msg}], max_tokens=500)
 
     async def look_and_answer(self, utterance_hi: str, context: dict, head_jpeg: bytes | None,
                               wrist_jpeg: bytes | None):

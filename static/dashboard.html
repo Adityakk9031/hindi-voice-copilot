@@ -101,6 +101,8 @@ function showStatus(s) {
     ['problems now', s.issues.join(', ') || 'none'], ['speaking', s.speaking ? 'yes' : 'no'], ['snoozed', s.snoozed ? 'yes' : 'no'],
     ['requests / done / failed', `${s.stats.requests} / ${s.stats.done} / ${s.stats.failed}`],
     ['questions / answered', `${s.stats.questions} / ${s.stats.answered}`], ['barge-ins', s.stats.barge_ins],
+    ['step confidence now', s.confidence_now == null ? '–' : (s.confidence_now < 0.4 ? '🔴 ' : s.confidence_now < 0.7 ? '🟡 ' : '🟢 ') + s.confidence_now],
+    ['low-confidence flagged / resolved', `${s.stats.low_confidence ?? 0} / ${s.stats.reviews_answered ?? 0}`],
     ['vision p50 / turn p50', `${s.latency.vision_p50 ?? '–'} s / ${s.latency.turn_p50 ?? '–'} s`],
     ['OpenAI', s.openai.enabled ? `${s.openai.calls} calls, $${s.openai.usd}` + (s.openai.last_error ? ' ⚠ ' + s.openai.last_error.slice(0,80) : '') : 'off'],
     ['Speko', s.speko.enabled ? ((s.speko.stt_error || s.speko.tts_error) ? '⚠ ' + (s.speko.stt_error || s.speko.tts_error).slice(0,80) : 'ok') : 'off'],
@@ -123,6 +125,7 @@ function addEvent(e) {
     case 'request_unanswered': cls = 'fail'; txt = `✘ no answer: ${e.code}`; break;
     case 'request_answered': cls = 'done'; txt = `✔ answered: ${e.code}`; break;
     case 'barge_in': cls = 'barge'; txt = `✋ wearer cut in (stopped: ${e.interrupted_text_en || ''})`; break;
+    case 'task_plan': cls = 'annotation'; txt = `🧠 expecting: ${((e.plan||{}).where_things_belong||[]).join('; ')} | watch: ${((e.plan||{}).watch_for||[]).join('; ')}`; break;
     case 'task_context': cls = 'annotation'; txt = `📋 ${e.key}: ${e.value_en}`; break;
     case 'object_identified': cls = 'annotation'; txt = `👁 ${e.object && e.object.name} – ${e.object && e.object.colour}, ${e.object && e.object.state} (${e.confidence})`; break;
     case 'low_confidence': cls = 'barge'; txt = `🔍 low confidence: ${e.what_en} → video ${e.video_span}`; break;

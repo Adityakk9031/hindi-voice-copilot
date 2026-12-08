@@ -87,6 +87,8 @@ class Copilot:
         self.opening_asked = False
         self.opening_queue = list(OPENING_QUESTIONS)
         self.task_context: dict[str, str] = {}   # task / items / done_state, from the wearer's own words
+        self.prev_conf = None
+        self.task_plan: dict = {}                 # expectations built from task_context (what "done right" looks like)
         self.doubt_candidate = None
         self.reviews: dict[str, dict] = {}      # request id -> low-confidence review being filled in
         self.doubt_seen: dict[str, float] = {}  # code -> time last flagged (one flag per event)
@@ -384,7 +386,7 @@ class Copilot:
                    "asked_about": self.asked_about[-10:], "wearer_told_us": self.known[-10:], "pending_verify": pending,
                    "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:],
                    "where_things_are": self.where_things_are,
-                   "task_context_from_wearer": self.task_context}
+                   "task_context_from_wearer": self.task_context, "task_expectations": self.task_plan}
             head = self.hub.best_frame("head")
             now = time.time()
             # memory for "taken from where / put back?": two older head frames (~15 s and ~35 s ago)
@@ -406,7 +408,16 @@ class Copilot:
                 self.where_things_are = scene["where_things_are"][:300]
             self.emit({"type": "vision", "latency_s": round(dt, 2), "scene": scene,
                        "issue": res.get("issue"), "question": res.get("question"), "doubt": res.get("doubt")})
+            conf = scene.get("step_confidence")
+            if isinstance(conf, (int, float)):
+                self.stats.setdefault("confidence", []).append(round(float(conf), 2))
             dbt = res.get("doubt")
+            if not dbt and isinstance(conf, (int, float)) and conf < 0.4 and scene.get("confidence_reason") and \
+                    self.prev_conf is not None and self.prev_conf < 0.4:
+                # two low scores in a row with a stated reason, but no explicit doubt: ask anyway
+                dbt = {"code": "other", "what_en": scene["confidence_reason"], "since_s": 6,
+                       "say_en": "Is this the right way?", "say_hi": "क्या ये सही तरीका है?"}
+            self.prev_conf = conf if isinstance(conf, (int, float)) else None
             if dbt and dbt.get("say_hi") and time.time() - self.doubt_seen.get(dbt.get("code"), 0) > 45:
                 # Low-confidence moment: mark it on the timeline now, even if it never gets asked
                 self.doubt_seen[dbt.get("code")] = time.time()
@@ -415,7 +426,7 @@ class Copilot:
                 span = [round(max(0, t_now - dt - ago - 4), 2), round(t_now, 2)]
                 self.stats["low_confidence"] += 1
                 self.emit({"type": "low_confidence", "code": dbt.get("code"), "what_en": dbt.get("what_en"),
-                           "video_span": span})
+                           "video_span": span, "step_confidence": conf})
                 self.doubt_candidate = {"at": time.time(), "span": span, "flagged_t": round(t_now, 2),
                                         "code": dbt.get("code") or "other", "what_en": dbt.get("what_en") or "",
                                         "say_hi": dbt["say_hi"], "say_en": dbt.get("say_en") or ""}
@@ -522,6 +533,7 @@ class Copilot:
                 if any(q[0] == r["code"] for q in OPENING_QUESTIONS):
                     self.task_context[r["code"]] = res["answer_en"]
                     self.emit({"type": "task_context", "key": r["code"], "value_en": res["answer_en"], "said_hi": text})
+                    asyncio.create_task(self._make_plan())   # refine the expectations with every opening answer
             self.say(*PHRASES["noted"], kind="ack")
         elif intent == "answer" and not r and res.get("answer_en") and len(words) >= 3:
             # the wearer explained something without being asked – just as valuable as an answered question
@@ -538,6 +550,13 @@ class Copilot:
                                       (len(words) >= 3 and text.strip(" ?।.!,").lower() not in FILLERS)):
             # "ठीक है" / "ओके" / "हाँ" are the wearer acknowledging – answering them is just chatter
             self.say(res["reply_hi"], res.get("reply_en") or "", "reply")
+
+    async def _make_plan(self):
+        ctx = dict(self.task_context)
+        plan, dt = await self.brain.plan_task(ctx)
+        if plan and ctx == self.task_context:      # ignore an older plan if a newer answer came in meanwhile
+            self.task_plan = plan
+            self.emit({"type": "task_plan", "plan": plan, "from": ctx, "latency_s": round(dt, 2)})
 
     def finish_session(self):
         """Stop pressed: close whatever is still open, so nothing is lost from the record."""
@@ -609,7 +628,8 @@ class Copilot:
             "issues": list(self.monitor.issues().keys()), "usable": self.monitor.summary(),
             "fps": {k: round(self.monitor.fps(k), 1) for k in ("head", "wrist")},
             "scene": {k: v for k, v in self.scene.items() if k != "history"},
-            "stats": {k: v for k, v in self.stats.items() if not k.startswith("latency")},
+            "stats": {k: v for k, v in self.stats.items() if not k.startswith("latency") and k != "confidence"},
+            "confidence_now": self.prev_conf,
             "latency": {"vision_p50": sorted(lv)[len(lv) // 2] if lv else None, "turn_p50": sorted(lt)[len(lt) // 2] if lt else None},
             "openai": {**self.brain.usage, "usd": round(self.brain.cost_usd(), 4), "enabled": self.brain.enabled, "last_error": self.brain.last_error},
             "speko": {"enabled": self.voice_on, "stt_error": self.stt.last_error, "tts_error": self.tts.last_error, "stt_route": self.stt.route},

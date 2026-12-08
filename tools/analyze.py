@@ -83,6 +83,9 @@ def event_stats(ev):
         "low_confidence": c["low_confidence"],
         "objects_identified": c["object_identified"],
         "task_context": {e["key"]: e["value_en"] for e in ev if e["type"] == "task_context"},
+        "task_plan": next((e["plan"] for e in reversed(ev) if e["type"] == "task_plan"), None),
+        "confidence": [(e["t"], (e.get("scene") or {}).get("step_confidence")) for e in ev
+                       if e["type"] == "vision" and isinstance((e.get("scene") or {}).get("step_confidence"), (int, float))],
         "phone_dropouts": c["phone_disconnected"],
         "reviews": [e for e in ev if e["type"] == "review"],
     }
@@ -172,6 +175,8 @@ def main():
     row("low-confidence moments flagged", lambda m, q, e: e["low_confidence"])
     row("…resolved by the wearer (verdict given)", lambda m, q, e: sum(1 for r in e["reviews"] if r.get("verdict")))
     row("…with the right way recorded", lambda m, q, e: sum(1 for r in e["reviews"] if r.get("correct_way")))
+    row("average step confidence (0–1)", lambda m, q, e: round(statistics.mean(c for _, c in e["confidence"]), 2) if e["confidence"] else None)
+    row("moments scored below 0.4", lambda m, q, e: sum(1 for _, c in e["confidence"] if c < 0.4) if e["confidence"] else None)
     row("objects identified on request", lambda m, q, e: e["objects_identified"])
     row("phone drop-outs", lambda m, q, e: e["phone_dropouts"])
     row("barge-ins handled", lambda m, q, e: e["barge_ins"])
@@ -183,6 +188,15 @@ def main():
             lines += ["", "Labels gained from the wearer:"] + [f"- {x}" for x in e["annotation_examples"]]
         if e["task_context"]:
             lines += ["", "Task context from the wearer (opening questions):"] + [f"- {k}: {v}" for k, v in e["task_context"].items()]
+        if e["task_plan"]:
+            p = e["task_plan"]
+            lines += ["", "Expectations the assistant built from those answers:"]
+            for k in ("steps", "where_things_belong", "done_right_looks_like", "watch_for"):
+                if p.get(k):
+                    lines.append(f"- {k.replace('_', ' ')}: " + "; ".join(p[k]))
+        if e["confidence"]:
+            lines += ["", "Step confidence over time (t s: score): " +
+                      ", ".join(f"{round(t)}: {c}" for t, c in e["confidence"])]
         if e["reviews"]:
             lines += ["", "Low-confidence moments and what the wearer said:"]
             for r in e["reviews"]:
