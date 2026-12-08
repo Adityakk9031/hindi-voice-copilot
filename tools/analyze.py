@@ -80,6 +80,8 @@ def event_stats(ev):
         "vision_latency_p50": statistics.median(vis) if vis else None,
         "turn_latency_p50": statistics.median(turn) if turn else None,
         "annotation_examples": [f'{a["video_span"]}: {a.get("about")} → {a.get("answer_en") or a.get("answer_hi")}' for a in labels[:8]],
+        "low_confidence": c["low_confidence"],
+        "reviews": [e for e in ev if e["type"] == "review"],
     }
 
 
@@ -144,6 +146,9 @@ def main():
     row("median seconds to fix", lambda m, q, e: e["median_seconds_to_fix"])
     row("questions answered / not", lambda m, q, e: f'{e["questions_answered"]} / {e["questions_unanswered"]}')
     row("labels from wearer (annotations)", lambda m, q, e: e["annotations"])
+    row("low-confidence moments flagged", lambda m, q, e: e["low_confidence"])
+    row("…resolved by the wearer (verdict given)", lambda m, q, e: sum(1 for r in e["reviews"] if r.get("verdict")))
+    row("…with the right way recorded", lambda m, q, e: sum(1 for r in e["reviews"] if r.get("correct_way")))
     row("barge-ins handled", lambda m, q, e: e["barge_ins"])
     row("vision latency p50 (s)", lambda m, q, e: e["vision_latency_p50"])
     row("understanding latency p50 (s)", lambda m, q, e: e["turn_latency_p50"])
@@ -151,6 +156,14 @@ def main():
         lines += ["", f"## {n}", "", "Problem seconds by type: " + json.dumps({k: round(v) for k, v in e["problem_seconds"].items()})]
         if e["annotation_examples"]:
             lines += ["", "Labels gained from the wearer:"] + [f"- {x}" for x in e["annotation_examples"]]
+        if e["reviews"]:
+            lines += ["", "Low-confidence moments and what the wearer said:"]
+            for r in e["reviews"]:
+                said = " / ".join(st["said_hi"] for st in r.get("statements", []))
+                lines.append(f'- {r["video_span"]} {r["code"]}: {r["doubt_en"]} → **{r.get("verdict")}**'
+                             f'{"; reason: " + r["reason"] if r.get("reason") else ""}'
+                             f'{"; right way: " + r["correct_way"] if r.get("correct_way") else ""}'
+                             f' (said: "{said}") → {r.get("confidence")}')
     out = ROOT / "reports" / f"compare-{time.strftime('%Y%m%d-%H%M%S')}.md"
     out.parent.mkdir(exist_ok=True)
     out.write_text("\n".join(lines) + "\n")

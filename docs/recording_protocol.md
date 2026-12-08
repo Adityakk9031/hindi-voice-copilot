@@ -1,23 +1,32 @@
-# Recording protocol: with vs without the assistant
+# Recording protocol: with vs without the assistant (5 minutes each)
 
-Both recordings use the same task, place, light, clothes and set of everyday slips, done at the same minutes.
-The only difference is whether the assistant is on. That makes the comparison fair.
+The founder confirmed that 4–5 minute recordings are fine. Both recordings use the same task, place, light, clothes and
+set of everyday slips, done at the same minutes. The only difference is whether the assistant is on, so the comparison is fair.
 
-Task: fold 8–10 mixed clothes from a messy pile and stack them. Work at your normal pace, as you would anyway.
+Task: fold 6–8 mixed clothes from a messy pile into one stack. Work at your normal pace. If you run out, unfold and repeat.
 
-| Minute | Planned slip (real life: someone calls you, you check something) |
-|---|---|
-| 2 | Look up at the door for about 10 s while still holding a cloth |
-| 4 | Turn away and fold for about 20 s out of the head camera's view |
-| 6 | Let the right sleeve or the cloth cover the wrist camera for about 10 s |
-| 8 | Look at your phone or the wall for about 10 s |
-| 10 | Work with your hands low, near your knees, for about 20 s |
-| 12 | Repeat the minute-2 slip |
-| 14 | Finish, stack the clothes, press Stop at 15:00 or later |
+| Time | Do this (both recordings) | What it tests | Expected from the assistant (WITH only) |
+|---|---|---|---|
+| 0:00 | Press Start, then Sync flash with both cameras facing the Mac screen | camera sync | – |
+| 0:08 | – | task context | "आज कौन सा काम कर रहे हो?" ("what task are you doing today?") – answer it |
+| 0:30 | Look up at the door for about 8 s while holding a cloth | recording fix | "हाथ नहीं दिख रहे…" ("I can't see your hands…"), then "बढ़िया" ("great") |
+| 1:15 | Drop one cloth on the floor and leave it there, then carry on | low confidence: hygiene | "कपड़ा नीचे गिरा, ऐसे ही रहने दें?" ("the cloth fell, leave it like that?") – answer, e.g. "नहीं, गलती से गिरा" ("no, it fell by mistake"), then say the right way |
+| 2:00 | Put one folded cloth far away from the stack | low confidence: placed apart | "ये कपड़ा अलग रखा, सही है?" ("you kept this cloth apart, is that right?") – answer "नहीं, जल्दी में था" ("no, I was in a hurry"), then where it belongs |
+| 2:45 | Let the sleeve cover the wrist camera for about 6 s | recording fix | "कलाई वाला कैमरा ढका है…" ("the wrist camera is covered…") |
+| 3:15 | Leave one cloth half-folded and pick the next | low confidence: unfinished | asks whether it's finished – answer either way |
+| 3:45 | Ask it: "ये क्या है?" ("what is this?") and "इसके बाद क्या करना है?" ("what do I do next?") | conversation | short answers |
+| 4:30 | Pick up the dropped and misplaced cloths, finish, stack | – | – |
+| 5:00+ | Press Stop | – | – |
 
-In both recordings: right after Start, press Sync flash with both cameras facing the Mac screen.
-In the WITH recording only: talk naturally. Answer its questions, ask it 3–4 things ("ये क्या है?", "is this okay?",
-"what next?"), and interrupt it once or twice.
+In the WITHOUT recording, do the same slips at the same times. Nobody reacts, which is the point.
 
-What is compared (tools/analyze.py): usable % per camera, seconds with problems, how long each problem lasted,
-requests fixed and time to fix, labels gained from the wearer.
+Output per session (`sessions/<id>/`): both videos, `mic.wav`, `assistant.wav`, `events.jsonl` (including
+`low_confidence` and `review` records), `quality.csv`. Then:
+
+```bash
+uv run python tools/analyze.py sessions/<without> sessions/<with>
+```
+
+```bash
+uv run python tools/proof_video.py sessions/<without> sessions/<with>
+```

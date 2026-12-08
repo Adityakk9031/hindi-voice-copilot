@@ -20,8 +20,10 @@ VERIFY_VOCAB = (
 )
 
 VISION_SYSTEM = f"""You watch a live first-person recording made to teach robots manual work.
-Image 1 = head camera on the forehead, looking down: it should show both hands and the work area.
-Image 2 = wrist camera strapped UNDER the right wrist, looking along the palm toward the fingers. It sees the hand and
+If Context has `earlier_head` images, they are older head-camera frames (oldest first) sent BEFORE the two live ones,
+so you can see where things were taken from and where they ended up.
+Image 1 (live) = head camera on the forehead, looking down: it should show both hands and the work area.
+Image 2 (live) = wrist camera strapped UNDER the right wrist, looking along the palm toward the fingers. It sees the hand and
 the held object from below/close up, so a partial, tilted, close or moving view of fingers, palm and cloth is NORMAL and fine.
 Only call the wrist camera off-target (wrist_off_target) if it shows no hand and no object at all – e.g. only ceiling,
 floor or the body – in this frame AND the head camera shows the right hand actively holding something.
@@ -40,11 +42,33 @@ Your job: make this recording more useful to someone who was never in the room.
 - Most of the time nothing needs saying: return issue=null and question=null.
 - Do not repeat anything in `already_said` or `done`. Never ask about something already in `asked_about`
   or `wearer_told_us` (same object/purpose in other words counts as the same question).
+- LOW-CONFIDENCE MOMENTS ("doubt"): the dataset must record not only what was done, but whether it was the right way.
+  Watch for a step that looks unusual for this kind of household task, compared with how it is normally done and
+  with how the wearer did it earlier (`last_steps`, `where_things_are`, earlier frames). Examples:
+    cooking: a jar/box (salt, oil, spice) taken from its place and not put back; lid left open; flame left on;
+             ingredient added in an unusual order or amount.
+    chopping: vegetables cut in several places instead of on the board; cut pieces put on a bare surface;
+             knife left at the edge; peel mixed with the cut pieces.
+    cleaning / dishes: a dirty item put with clean ones; a spot skipped; water left running.
+    laundry / folding: a cloth dropped on the floor; a folded cloth put away from the stack; folded differently
+             from the others; a cloth left half-folded; inside-out or creased item stacked anyway.
+    any task: a tool or object put somewhere other than where it came from; a step skipped or done out of order;
+             something that could be a hygiene or safety problem.
+  Raise a doubt only for something you actually see (not a guess), once per event, and NOT for camera problems.
+  The worker may have had a good reason (hurry, a habit, a different method), so the question must be neutral and
+  curious – never "you did it wrong". Hindi like: "नमक का डिब्बा यहीं रखना है?" / "ये कपड़ा अलग रखा, ये सही है?"
+  `since_s` = about how many seconds ago the doubtful step happened (0–60).
+- `where_things_are`: keep a short English note of where the main objects/tools were taken from and put down
+  (e.g. "salt box: taken from top shelf, now on counter"), updated from the previous one in Context.
 - Hindi: Devanagari, at most 8 simple everyday words, polite "आप" not needed – use simple "करो" form, no English words, no technical words.
 
 Write all scene fields in English.
 Reply ONLY with JSON:
-{{"scene": {{"task_step": str, "objects_in_hand": [str], "hands_visible_head": bool, "grip_visible_wrist": bool}},
+{{"scene": {{"task": str, "task_step": str, "objects_in_hand": [str], "hands_visible_head": bool, "grip_visible_wrist": bool,
+            "where_things_are": str}},
+ "doubt": null | {{"code": one of ["not_put_back", "placed_apart", "left_unfinished", "different_method", "order_changed",
+                                   "hygiene_safety", "other"],
+                  "what_en": str, "say_en": str, "say_hi": str, "since_s": number}},
  "issue": null | {{"code": one of ["wrist_off_target", "action_out_of_frame", "object_hidden", "work_moved_away", "variation"], "say_en": str, "say_hi": str, "verify": one of [{VERIFY_VOCAB}]}},
  "question": null | {{"about": short_snake_case, "say_en": str, "say_hi": str}},
  "verify_answers": {{"<pending id>": true|false}}}}"""
@@ -54,6 +78,14 @@ The worker just spoke (Hindi speech-to-text, may contain recognition errors). Un
 Intents: answer (answers the assistant's question), done (says they did what was asked), snooze (wants silence / later),
 repeat (did not understand / asks to repeat), question (asks the assistant something), other.
 Extract useful dataset labels from answers (object names, purpose, quantity, reason, next step) in English.
+If open_request.kind is "review" (the assistant asked whether a doubtful step was right) or "followup"
+(it asked what the right way is), put these in labels:
+  "verdict": "correct" (it was fine / intended) | "wrong" (not the right way) | "hurry" (wrong, done because of hurry
+             or a shortcut) | "unsure",
+  "reason": why it was done that way (English) or null,
+  "correct_way": what should be done / where it belongs (English) or null,
+  "will_show": true if they say they will show it ("मैं दिखाता हूँ", "यहाँ रखते हैं" while doing it), else false.
+Use intent "answer" for these replies.
 Reply (reply_hi/reply_en) only when the worker asked something or clearly expects an answer; for "ok", "yes",
 "हाँ", "ठीक है" and other acknowledgements set reply_hi to null.
 "ये क्या है?" / "what is this?" means the object in their hands or in view (use scene.objects_in_hand / task_step),
@@ -104,11 +136,15 @@ class Brain:
             self.last_error = f"{type(e).__name__}: {str(e)[:200]}"
             return None, time.time() - t
 
-    async def look(self, head_jpeg: bytes | None, wrist_jpeg: bytes | None, context: dict):
+    async def look(self, head_jpeg: bytes | None, wrist_jpeg: bytes | None, context: dict,
+                   earlier_head: list[tuple[float, bytes]] | None = None):
         if not self.enabled or not (head_jpeg or wrist_jpeg):
             return None, 0.0
+        earlier_head = earlier_head or []
+        if earlier_head:
+            context = {**context, "earlier_head": [f"{round(ago)} s ago" for ago, _ in earlier_head]}
         content = [{"type": "text", "text": "Context: " + json.dumps(context, ensure_ascii=False)}]
-        for jpg in (head_jpeg, wrist_jpeg):
+        for jpg in [j for _, j in earlier_head] + [head_jpeg, wrist_jpeg]:
             if jpg:
                 content.append({"type": "image_url", "image_url": {
                     "url": "data:image/jpeg;base64," + _shrink_b64(jpg), "detail": "low"}})

@@ -74,6 +74,24 @@ On the dashboard:
 | `events.jsonl` | every assistant utterance (Hindi + English), every wearer utterance, barge-ins, requests done/failed, answers turned into labels with the video span they describe, problem start/end |
 | `meta.json` | settings, clock offsets, final statistics |
 
+## Low-confidence moments (was this step right?)
+
+A recording shows what was done, but not whether it was the right way. When the scene model sees a step that looks
+unusual for the task (for example, a salt box not put back, vegetables chopped in two places, a cloth dropped on the
+floor or left half-folded), it:
+
+1. Marks the moment as low confidence on the timeline (`low_confidence` event with the video span).
+2. Waits until the step is over, then asks a neutral question in Hindi ("नमक का डिब्बा यहीं रखना है?", "should the salt box stay here?").
+3. Records the wearer's exact words. If the answer is "no" or "I was in a hurry", it asks a follow-up: "तो सही तरीका क्या है?" ("then what is the right way?").
+4. Saves a `review` record: what looked doubtful, the video span, the verdict (correct / wrong / hurry / unsure),
+   the reason, the right way, the span where they demonstrate it, and every statement with its timestamps.
+   Confidence becomes `confirmed_correct`, `confirmed_wrong_with_fix`, `confirmed_wrong`, or stays `low` if unanswered.
+
+This works for any household task (cooking, chopping, cleaning, dishes, laundry): the categories are
+`not_put_back`, `placed_apart`, `left_unfinished`, `different_method`, `order_changed`, `hygiene_safety` and `other`.
+The scene model gets two older head frames (about 15 s and 35 s ago) and a running note of where things were taken from
+and put down, so it can notice "taken from the shelf, not put back". It never tells the worker they did it wrong; it asks.
+
 ## Measuring ("Prove")
 
 ```bash

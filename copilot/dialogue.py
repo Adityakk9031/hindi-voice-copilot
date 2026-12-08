@@ -49,6 +49,9 @@ PHRASES = {
 }
 SNOOZE_WORDS = ("बाद में", "चुप", "रुको", "बस करो", "मत बोलो")
 REPEAT_WORDS = ("दोबारा", "फिर से", "समझ नहीं", "क्या बोला", "क्या कहा", "सुनाई नहीं", "फिर बोलो")
+ASK_KINDS = ("question", "review", "followup")   # requests answered by talking, not by fixing the camera
+FOLLOWUP_RIGHT_WAY = ("तो सही तरीका क्या है?", "Then what is the right way?")
+REVIEW_THANKS = ("ठीक है, लिख लिया। धन्यवाद।", "Okay, noted. Thank you.")
 OPENING_QUESTION = ("आज कौन सा काम कर रहे हो?", "What task are you doing today?")
 FILLERS = ("ठीक है", "ओके", "ok", "okay", "हाँ", "हां", "हम्म", "अच्छा", "हे", "जी")
 PRIORITY = ["wrist_stream_lost", "head_blocked", "wrist_blocked", "head_dark", "wrist_dark", "head_no_hands",
@@ -70,6 +73,11 @@ class Copilot:
         self.last_answer = None
         self.question_candidate = None
         self.opening_asked = False
+        self.doubt_candidate = None
+        self.reviews: dict[str, dict] = {}      # request id -> low-confidence review being filled in
+        self.doubt_seen: dict[str, float] = {}  # code -> time last flagged (one flag per event)
+        self.head_ring = []                     # (time, jpeg) head frames kept for the scene model's memory
+        self.where_things_are = ""
         self.session_started = time.time()
         self.last_prompt = 0.0      # last assistant-initiated correction/question (replies and acks don't count)
         self.last_heard = 0.0       # last time the wearer finished speaking
@@ -100,6 +108,7 @@ class Copilot:
         self.last_issue_set: set[str] = set()
         self.issue_started: dict[str, float] = {}
         self.stats = {"requests": 0, "done": 0, "failed": 0, "questions": 0, "answered": 0, "barge_ins": 0,
+                      "low_confidence": 0, "reviews_answered": 0,
                       "latency_vision": [], "latency_turn": []}
 
     # ------------------------------------------------------------------ helpers
@@ -171,7 +180,7 @@ class Copilot:
         """Render all fixed Hindi phrases once, so common corrections play instantly and cost nothing."""
         if not self.voice_on:
             return
-        texts = [v[0] for v in TEMPLATES.values()] + [v[3] for v in TEMPLATES.values()] + [v[0] for v in PHRASES.values()] + [OPENING_QUESTION[0]]
+        texts = [v[0] for v in TEMPLATES.values()] + [v[3] for v in TEMPLATES.values()] + [v[0] for v in PHRASES.values()] + [OPENING_QUESTION[0], FOLLOWUP_RIGHT_WAY[0], REVIEW_THANKS[0]]
         cache = config.CACHE_DIR / "tts"
         cache.mkdir(parents=True, exist_ok=True)
         for txt in texts:
@@ -193,9 +202,12 @@ class Copilot:
             verify = f"vision:{en}"
         self.open_req = {"id": rid, "kind": kind, "code": code, "hi": hi, "en": en, "alt_hi": alt_hi or hi,
                          "verify": verify, "asked_t": now, "asked_ms": time.time() * 1000, "attempts": 1,
-                         "deadline": time.time() + (config.QUESTION_TIMEOUT_S if kind == "question" else config.REQUEST_TIMEOUT_S),
+                         "deadline": time.time() + (config.QUESTION_TIMEOUT_S if kind in ("question", "review", "followup") else config.REQUEST_TIMEOUT_S),
                          "video_span": span or [round(max(0, now - 8), 2), round(now, 2)]}
-        self.stats["questions" if kind == "question" else "requests"] += 1
+        if kind in ("question", "review", "followup"):
+            self.stats["questions"] += 1
+        else:
+            self.stats["requests"] += 1
         self.last_prompt = time.time()
         self.say(hi, en, kind, code, rid, {"verify": verify, "video_span": self.open_req["video_span"]})
         if verify.startswith("vision:"):
@@ -208,7 +220,7 @@ class Copilot:
         self.open_req = None
         took = round(self.t() - r["asked_t"], 2)
         self.code_cooldown[r["code"]] = time.time() + (90 if outcome == "done" else 60)
-        if outcome == "done" and r["kind"] != "question":
+        if outcome == "done" and r["kind"] not in ASK_KINDS:
             self.done.append(r["en"])
             self.stats["done"] += 1
         elif outcome == "failed":
@@ -221,18 +233,20 @@ class Copilot:
         if r is None or self.speaking():
             return
         v = r["verify"]
-        if r["kind"] != "question" and not v.startswith("vision:") and self.monitor.check(v, r["asked_ms"]):
+        if r["kind"] not in ASK_KINDS and not v.startswith("vision:") and self.monitor.check(v, r["asked_ms"]):
             self.close_request("done")
             self.say(*PHRASES["ack"], kind="ack", request_id=r["id"])
             return
         if time.time() > r["deadline"]:
-            if r["attempts"] < 2 and r["kind"] != "question":
+            if r["attempts"] < 2 and r["kind"] not in ASK_KINDS:
                 r["attempts"] += 1
                 r["deadline"] = time.time() + config.REQUEST_TIMEOUT_S
                 r["asked_ms"] = time.time() * 1000
                 self.say(r["alt_hi"], r["en"], "reminder", r["code"], r["id"])
             else:
-                self.close_request("failed" if r["kind"] != "question" else "unanswered")
+                self.close_request("failed" if r["kind"] not in ASK_KINDS else "unanswered")
+                if r["kind"] in ("review", "followup"):
+                    self._finish_review(r.get("review_id", r["id"]))  # no answer: stays low confidence
 
     # ------------------------------------------------------------------ main loops
     async def run(self):
@@ -301,6 +315,19 @@ class Copilot:
             self.vision_candidate = None
             self.open_request("correction", c["code"], c["say_hi"], c["say_en"], c["verify"])
             return
+        d = self.doubt_candidate
+        if d and now - d["at"] <= 60 and now - self.last_prompt >= config.QUESTION_GAP_S * 0.6:
+            # ask about a doubtful step once the hands settle (the step is over), or after a while anyway
+            if self.monitor.hands_idle() or now - d["at"] >= 20:
+                self.doubt_candidate = None
+                self.open_request("review", d["code"], d["say_hi"], d["say_en"], "answer", span=d["span"])
+                self.open_req["review_id"] = self.open_req["id"]
+                self.reviews[self.open_req["id"]] = {
+                    "type": "review", "request_id": self.open_req["id"], "code": d["code"], "doubt_en": d["what_en"],
+                    "video_span": d["span"], "flagged_at": d["flagged_t"], "confidence": "low",
+                    "asked_hi": d["say_hi"], "asked_en": d["say_en"], "statements": [],
+                    "verdict": None, "reason": None, "correct_way": None, "show_span": None}
+                return
         q = self.question_candidate
         if q and now - q["at"] <= 30 and q["about"] not in self.asked_about:
             since = now - self.last_prompt
@@ -323,16 +350,42 @@ class Copilot:
             pending = {r["id"]: r["verify"][7:]} if r and r["verify"].startswith("vision:") else {}
             ctx = {"session_minute": round(self.t() / 60, 1), "already_said": self.said[-8:], "done": self.done[-10:],
                    "asked_about": self.asked_about[-10:], "wearer_told_us": self.known[-10:], "pending_verify": pending,
-                   "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:]}
-            res, dt = await self.brain.look(self.hub.latest.get("head"), self.hub.latest.get("wrist"), ctx)
+                   "usable_percent": self.monitor.summary(), "last_steps": self.scene.get("history", [])[-5:],
+                   "where_things_are": self.where_things_are}
+            head = self.hub.latest.get("head")
+            now = time.time()
+            # memory for "taken from where / put back?": two older head frames (~15 s and ~35 s ago)
+            earlier = []
+            for ago in (35, 15):
+                old = [(t, j) for t, j in self.head_ring if now - t >= ago]
+                if old:
+                    earlier.append((now - old[-1][0], old[-1][1]))
+            if head:
+                self.head_ring = [(t, j) for t, j in self.head_ring if now - t < 60] + [(now, head)]
+            res, dt = await self.brain.look(head, self.hub.latest.get("wrist"), ctx, earlier)
             if not res:
                 continue
             self.stats["latency_vision"].append(round(dt, 2))
             scene = res.get("scene") or {}
             hist = (self.scene.get("history", []) + [scene.get("task_step", "")])[-20:]
             self.scene = {**scene, "history": hist}
+            if scene.get("where_things_are"):
+                self.where_things_are = scene["where_things_are"][:300]
             self.emit({"type": "vision", "latency_s": round(dt, 2), "scene": scene,
-                       "issue": res.get("issue"), "question": res.get("question")})
+                       "issue": res.get("issue"), "question": res.get("question"), "doubt": res.get("doubt")})
+            dbt = res.get("doubt")
+            if dbt and dbt.get("say_hi") and time.time() - self.doubt_seen.get(dbt.get("code"), 0) > 45:
+                # Low-confidence moment: mark it on the timeline now, even if it never gets asked
+                self.doubt_seen[dbt.get("code")] = time.time()
+                ago = min(max(float(dbt.get("since_s") or 0), 0), 60)
+                t_now = self.t()
+                span = [round(max(0, t_now - dt - ago - 4), 2), round(t_now, 2)]
+                self.stats["low_confidence"] += 1
+                self.emit({"type": "low_confidence", "code": dbt.get("code"), "what_en": dbt.get("what_en"),
+                           "video_span": span})
+                self.doubt_candidate = {"at": time.time(), "span": span, "flagged_t": round(t_now, 2),
+                                        "code": dbt.get("code") or "other", "what_en": dbt.get("what_en") or "",
+                                        "say_hi": dbt["say_hi"], "say_en": dbt.get("say_en") or ""}
             answers = res.get("verify_answers") or {}
             if r and self.open_req is r and answers.get(r["id"]) is True:
                 self.close_request("done", verified_by="vision")
@@ -372,7 +425,7 @@ class Copilot:
         ev = {"type": "wearer", "text_hi": text, "t": round(t0, 2), "t_end": round(t1, 2),
               "reply_to": r["id"] if r else None}
         words = text.strip().split()
-        if any(w in text for w in SNOOZE_WORDS):
+        if len(words) <= 4 and any(w in text for w in SNOOZE_WORDS):
             self.emit({**ev, "intent": "snooze"})
             self.snooze_until = time.time() + config.SNOOZE_S
             self.say(*PHRASES["snooze"], kind="snooze_ack")
@@ -384,16 +437,22 @@ class Copilot:
                      self.current_say.get("request_id", ""))
             return
         ctx = {"assistant_last_said": (self.current_say or {}).get("text_en"),
-               "open_request": {"kind": r["kind"], "asked": r["en"]} if r else None,
+               "open_request": ({"kind": r["kind"], "asked": r["en"],
+                                 **({"doubtful_step": self.reviews[r["review_id"]]["doubt_en"]}
+                                    if r.get("review_id") in self.reviews else {})} if r else None),
                "scene": {k: v for k, v in self.scene.items() if k != "history"},
                "recent_steps": self.scene.get("history", [])[-5:], "wearer_told_us": self.known[-5:]}
         res, dt = await self.brain.understand(text, ctx)
         if dt:
             self.stats["latency_turn"].append(round(dt, 2))
-        res = res or {"intent": "answer" if r and r["kind"] == "question" else "other"}
+        res = res or {"intent": "answer" if r and r["kind"] in ASK_KINDS else "other"}
         self.emit({**ev, "intent": res.get("intent"), "text_en": res.get("answer_en"), "labels": res.get("labels"),
                    "understand_latency_s": round(dt, 2)})
         intent = res.get("intent")
+        rv = self.reviews.get(r.get("review_id")) if r else None
+        if rv is not None and intent not in ("snooze", "repeat"):
+            self._review_answer(r, rv, text, res, t0, t1)
+            return
         la = self.last_answer
         if r and r["kind"] == "question" and self.open_req is not r and la and la["request_id"] == r["id"]:
             # The wearer paused mid-answer ("उह…") and the rest arrived as a second turn while the first was
@@ -429,6 +488,42 @@ class Copilot:
                                       (len(words) >= 3 and text.strip(" ?।.!,").lower() not in FILLERS)):
             # "ठीक है" / "ओके" / "हाँ" are the wearer acknowledging – answering them is just chatter
             self.say(res["reply_hi"], res.get("reply_en") or "", "reply")
+
+    # ------------------------------------------------------------------ low-confidence reviews
+    def _review_answer(self, r: dict, rv: dict, text: str, res: dict, t0: float, t1: float):
+        """The wearer answered "was this step right?" or "what is the right way?" – keep their exact words."""
+        lab = res.get("labels") or {}
+        rv["statements"].append({"t": [round(t0, 2), round(t1, 2)], "asked_en": r["en"], "said_hi": text,
+                                 "said_en": res.get("answer_en")})
+        if lab.get("verdict") and rv["verdict"] in (None, "unsure"):
+            rv["verdict"] = lab["verdict"]   # the first clear verdict stands ("hurry" isn't overwritten by "wrong")
+        for k in ("reason", "correct_way"):
+            if lab.get(k):
+                rv[k] = lab[k]
+        if lab.get("will_show"):
+            rv["show_span"] = [round(t1, 2), round(t1 + 20, 2)]  # they're demonstrating the right way on camera
+        if self.open_req is r:
+            self.close_request("answered")
+        self.stats["reviews_answered"] += 1
+        if r["kind"] == "review" and rv["verdict"] in ("wrong", "hurry", "unsure") and not rv["correct_way"]:
+            # it wasn't right – ask for the right way, so the dataset holds both the wrong and the correct version
+            self.open_request("followup", r["code"], *FOLLOWUP_RIGHT_WAY, "answer", span=rv["video_span"])
+            self.open_req["review_id"] = rv["request_id"]
+            return
+        self._finish_review(rv["request_id"])
+        self.say(*REVIEW_THANKS, kind="ack")
+
+    def _finish_review(self, rid: str):
+        rv = self.reviews.pop(rid, None)
+        if not rv:
+            return
+        v = rv["verdict"]
+        rv["confidence"] = ("confirmed_correct" if v == "correct" else
+                            "confirmed_wrong_with_fix" if v in ("wrong", "hurry") and rv["correct_way"] else
+                            "confirmed_wrong" if v in ("wrong", "hurry") else "low")
+        if rv["statements"]:
+            self.known.append(f'{rv["doubt_en"]} -> {v}: {rv["reason"] or ""} {rv["correct_way"] or ""}'.strip())
+        self.emit({**rv, "t": round(self.t(), 2)})
 
     # ------------------------------------------------------------------ status
     def status(self) -> dict:

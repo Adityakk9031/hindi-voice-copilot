@@ -106,6 +106,8 @@ function addEvent(e) {
     case 'request_unanswered': cls = 'fail'; txt = `✘ no answer: ${e.code}`; break;
     case 'request_answered': cls = 'done'; txt = `✔ answered: ${e.code}`; break;
     case 'barge_in': cls = 'barge'; txt = `✋ wearer cut in (stopped: ${e.interrupted_text_en || ''})`; break;
+    case 'low_confidence': cls = 'barge'; txt = `🔍 low confidence: ${e.what_en} → video ${e.video_span}`; break;
+    case 'review': cls = 'annotation'; txt = `🧾 ${e.code}: ${e.verdict || 'no answer'}${e.reason ? ' – ' + e.reason : ''}${e.correct_way ? ' | right way: ' + e.correct_way : ''} → ${e.confidence}`; break;
     case 'annotation': cls = 'annotation'; txt = `🏷 ${e.about}: ${e.answer_en || e.answer_hi} → video ${e.video_span}`; break;
     case 'issue_start': cls = 'issue'; txt = `⚠ ${e.code}`; break;
     case 'issue_end': cls = 'issue'; txt = `○ ${e.code} ended`; break;
