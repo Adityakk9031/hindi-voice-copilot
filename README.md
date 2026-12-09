@@ -8,12 +8,10 @@ Design notes and reasoning: [PLAN.md](PLAN.md).
 
 All three are built from real recordings (8–9 Dec 2026): head camera on the left, wrist camera on the right, the
 wearer's own mic and the assistant's voice as recorded, with Hindi + English captions of what each side said and
-what was saved. Press play below, or open the [video page](https://adityakk9031.github.io/hindi-voice-copilot/).
+what was saved. Click a picture to play it in the browser (all three are on one [video page](https://adityakk9031.github.io/hindi-voice-copilot/)); the files are in [docs/videos/](docs/videos/).
 
 ### 1 · Without the assistant (4:56)
 Both recordings made with the assistant off, in full, then replays of the camera problems nobody told the wearer about.
-
-<video src="https://github.com/Adityakk9031/hindi-voice-copilot/raw/main/docs/videos/1_without_assistant.mp4" controls width="100%" poster="docs/img/1_without_assistant.jpg"></video>
 
 [![Without the assistant – play](docs/img/1_without_assistant.jpg)](https://adityakk9031.github.io/hindi-voice-copilot/#without)
 
@@ -21,15 +19,11 @@ Both recordings made with the assistant off, in full, then replays of the camera
 Camera fix + opening questions; folded clothes kept apart → low confidence → "is this right?" → "what is the right way?";
 cloth dropped on the floor; half-folded cloth on the stack; "ये क्या है?" ("what is this?"); barge-in.
 
-<video src="https://github.com/Adityakk9031/hindi-voice-copilot/raw/main/docs/videos/2_with_assistant.mp4" controls width="100%" poster="docs/img/2_with_assistant.jpg"></video>
-
 [![With the assistant – play](docs/img/2_with_assistant.jpg)](https://adityakk9031.github.io/hindi-voice-copilot/#with)
 
 ### 3 · Explanation (5:10)
 Narrated: the problem, setup, how it behaves, three real examples with the original sound, what gets saved, results,
 with vs without, testing, honest limits.
-
-<video src="https://github.com/Adityakk9031/hindi-voice-copilot/raw/main/docs/videos/3_explanation.mp4" controls width="100%" poster="docs/img/3_explanation.jpg"></video>
 
 [![Explanation – play](docs/img/3_explanation.jpg)](https://adityakk9031.github.io/hindi-voice-copilot/#explain)
 
