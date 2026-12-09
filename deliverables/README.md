@@ -3,7 +3,7 @@
 Everything in one place. All footage is real (8–9 Dec 2026), except the two sessions marked SYNTHETIC
 in `ALL_RECORDS.md`, which were used only for testing.
 
-## Videos (`videos/`)
+## Videos (`videos/` locally, full quality · in the repo: [`docs/videos/`](../docs/videos/), playable from the main [README](../README.md#demo-videos))
 
 | file | length | what it is |
 |---|---|---|
