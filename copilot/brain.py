@@ -83,6 +83,8 @@ Your job: make this recording more useful to someone who was never in the room.
       loose heap "folded".
     * an item thrown or tossed (it jumped far between the earlier frames and now, landing crumpled or scattered
       rather than placed) -> "not_put_back" or "placed_apart".
+  The big sheet covering the bed or floor under the work (e.g. a brown floral bedsheet, a blanket the wearer sits on) is
+  the WORK SURFACE, not a task item: never count it as a cloth, never call it unfolded, dropped or apart.
   Write such items in `where_things_are` as e.g. "red cloth: ON FLOOR (dropped)" or "gray shirt: folded, APART from stack".
   `doubts_already_asked` lists doubts the assistant already asked about: do not raise the SAME item again,
   but a NEW item dropped or put apart is a new event – raise it.
