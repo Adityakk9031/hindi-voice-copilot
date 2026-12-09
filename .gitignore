@@ -9,3 +9,4 @@ models/
 *.pem
 .DS_Store
 reports/voice-test/
+deliverables/videos/

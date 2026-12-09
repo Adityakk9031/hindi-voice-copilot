@@ -1,0 +1,75 @@
+   4.1  session start {'session': '20261208-221752-with-live-test'}
+   8.1  🤖 [question/task] आज कौन सा काम कर रहे हो?  (What task are you doing today?)
+  11.0  👷 says: मैं कपड़े फोल्ड कर रहा हूँ
+  12.9     · issue_start head_no_hands
+  13.8  🤖 [ack/] ठीक है, समझ गया।  (Okay, got it.)
+  15.7     heard: मैं कपड़े फोल्ड कर रहा हूँ।  → answer
+  15.7     · task_context task
+  17.9  🤖 [question/items] इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?  (Which things will you use for it?)
+  20.1     · task_plan 
+  21.1  👷 says: शर्ट, तौलिया, दुपट्टा और चादर
+  25.3  🤖 [ack/] ठीक है, समझ गया।  (Okay, got it.)
+  27.4     heard: शर्ट, तौलिया, दुपट्टा और चादर।  → answer
+  27.4     · task_context items
+  28.0     · issue_start too_fast
+  29.3  🤖 [question/done_state] काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?  (When it is done, where and how will things be kept?)
+  30.8     · task_plan 
+  33.0     · issue_start too_fast
+  33.4  👷 says: सारे फोल्ड कपड़े बाईं तरफ एक के ऊपर एक रखूँगा
+  37.7  🤖 [ack/] ठीक है, समझ गया।  (Okay, got it.)
+  39.8     heard: सारे फोल्ड कपड़े बाईं तरफ एक के ऊपर एक रखूँगा।  → answer
+  39.8     · task_context done_state
+  44.0     · task_plan 
+  46.9     · issue_start head_no_hands
+  60.2  👷 looks up at the door
+  64.3  🤖 [correction/head_no_hands] हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।  (I can't see your hands. Lower your head a little.)
+  65.1     · issue_start head_no_hands
+  65.3  👷 says: रुको, क्या बोला?
+  65.7     · barge_in 
+  67.8     heard: रुको, क्या बोला?  → repeat
+  67.8  🤖 [repeat/head_no_hands] हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।  (I can't see your hands. Lower your head a little.)
+  70.3  👷 looks down
+  71.9     · request_done head_no_hands
+  71.9  🤖 [ack/] बढ़िया, धन्यवाद।  (Great, thank you.)
+  74.9     · issue_start too_fast
+  88.0     · issue_start head_no_hands
+  89.3  🤖 [question/brown_cloth_identity] भूरे छाप वाला कपड़ा कौन सा है?  (Which clothing item is the brown patterned cloth?)
+  92.8  👷 says: ये अलमारी में रखने के लिए है
+  96.0  🤖 [ack/] ठीक है, समझ गया।  (Okay, got it.)
+  97.9     heard: ये अलमारी में रखने के लिए हैं।  → answer
+ 101.9     · issue_start too_fast
+ 107.0     · issue_start too_fast
+ 120.9     · issue_start head_no_hands
+ 130.1  👷 covers wrist camera
+ 134.6  🤖 [correction/wrist_blocked] कलाई वाला कैमरा ढका है। खोल दो।  (The wrist camera is covered. Uncover it.)
+ 134.9     · issue_start wrist_blocked
+ 134.9     · issue_start too_fast
+ 137.2  👷 uncovers wrist camera
+ 139.1     · request_done wrist_blocked
+ 139.1  🤖 [ack/] बढ़िया, धन्यवाद।  (Great, thank you.)
+ 140.9     · issue_start too_fast
+ 154.1     · issue_start head_no_hands
+ 168.0     · issue_start too_fast
+ 170.7  👷 says: ये कौन सा कपड़ा है?
+ 173.8     · issue_start too_fast
+ 176.0     · object_identified 
+ 176.0     heard: ये कौन-सा कपड़ा है?  → question
+ 176.0  🤖 [reply/] यह बिस्तर पर रखा धूसर कपड़ा है।  (It’s the gray garment on the bed.)
+ 187.0     · issue_start head_no_hands
+ 188.3  🤖 [correction/head_no_hands] हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।  (I can't see your hands. Lower your head a little.)
+ 191.0  👷 looks down
+ 192.0  👷 says: इसके बाद क्या करना है?
+ 194.3     · request_done head_no_hands
+ 194.3  🤖 [ack/] बढ़िया, धन्यवाद।  (Great, thank you.)
+ 196.7     heard: इसके बाद क्या करना है?  → question
+ 196.7  🤖 [reply/] ग्रे कपड़ा मोड़कर बाईं ओर रखें।  (Fold the gray garment and place it on the left.)
+ 201.9     · issue_start too_fast
+ 207.0     · issue_start too_fast
+ 210.8  👷 says: बाद में
+ 212.6     heard: बाद में।  → snooze
+ 212.6  🤖 [snooze_ack/] ठीक है, बाद में।  (Okay, later.)
+ 220.8     · issue_start head_no_hands
+ 222.1  👷 looks away while snoozed
+ 236.2  👷 looks back
+ 240.0     · issue_start too_fast
+ 250.1  session stop {'session': '20261208-221752-with-live-test', 'dir': '/Users/adityakumarsingh/datacollector/sessions/20261208-221752-with-live-test', 'usable': {'head': 44.3, 'wrist': 52.4, 'both': 27.9, 'seconds': 250.0}}

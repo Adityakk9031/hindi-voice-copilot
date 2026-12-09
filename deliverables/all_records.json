@@ -1,0 +1,2115 @@
+[
+ {
+  "session": "20261208-003713-with",
+  "assistant_on": true,
+  "duration_s": 61.1,
+  "note": "First real run: camera corrections only (no conversation yet).",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 16.0,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "दोनों हाथ और कपड़ा बीच में रखो।",
+    "en": "Keep both hands and the garment in the middle of the view."
+   },
+   {
+    "t": 27.55,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 54.95,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 58.97,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   }
+  ],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": [
+   {
+    "t": 27.55,
+    "code": "action_out_of_frame",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 11.55
+   },
+   {
+    "t": 58.97,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 4.02
+   }
+  ]
+ },
+ {
+  "session": "20261208-003835-with",
+  "assistant_on": true,
+  "duration_s": 1.7,
+  "note": "Started and stopped by mistake (2 s) – no content.",
+  "synthetic_test": false,
+  "conversation": [],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": []
+ },
+ {
+  "session": "20261208-013910-with",
+  "assistant_on": true,
+  "duration_s": 83.4,
+  "note": "Early run: corrections and first wearer replies.",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 10.95,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इन कपड़ों के साथ क्या कर रहे हो?",
+    "en": "What are you doing with these clothes?"
+   },
+   {
+    "t": 16.94,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "मैंने। उह, चपोतरा।",
+    "en": "I did. Uh, chapotra."
+   },
+   {
+    "t": 20.39,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "फोल्ड कर रहा हूँ।",
+    "en": "I’m folding them."
+   },
+   {
+    "t": 22.7,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 23.98,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 64.23,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कपड़ा पकड़ता हाथ भी दिखाओ",
+    "en": "Show the hand holding the garment too."
+   },
+   {
+    "t": 66.74,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   }
+  ],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": [
+   {
+    "t": 66.74,
+    "code": "grip_not_visible",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 2.51
+   }
+  ]
+ },
+ {
+  "session": "20261208-021557-with",
+  "assistant_on": true,
+  "duration_s": 162.8,
+  "note": "Conversation test: 'what is this?', 'what next?', barge-ins, wrist and head fixes.",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 3.72,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कलाई वाला कैमरा धुंधला है। साफ करो।",
+    "en": "Wrist camera is blurry. Wipe it."
+   },
+   {
+    "t": 8.24,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 9.86,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 10.88,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "ठीक है।",
+    "en": "All right."
+   },
+   {
+    "t": 27.97,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "ओके। क्या है ये?",
+    "en": "Okay. What is this?"
+   },
+   {
+    "t": 28.07,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 28.27,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 31.64,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यह ग्रे कपड़ा है।",
+    "en": "This is gray fabric."
+   },
+   {
+    "t": 37.59,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "ओके।",
+    "en": "Okay."
+   },
+   {
+    "t": 39.5,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "तुम्हें कुछ सवाल पूछने हैं?",
+    "en": "Do you have any questions?"
+   },
+   {
+    "t": 43.45,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "नहीं, सिर थोड़ा नीचे करें।",
+    "en": "No, please lower your head a little."
+   },
+   {
+    "t": 48.15,
+    "who": "assistant",
+    "kind": "reminder",
+    "hi": "सिर नीचे करो, हाथ सामने रखो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 54.58,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "ओके।",
+    "en": "Okay."
+   },
+   {
+    "t": 57.92,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "सिर थोड़ा नीचे करें।",
+    "en": "Please lower your head a little."
+   },
+   {
+    "t": 87.7,
+    "who": "wearer",
+    "intent": "done",
+    "hi": "ठीक है।",
+    "en": "All right."
+   },
+   {
+    "t": 96.9,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "हे।",
+    "en": "Hey."
+   },
+   {
+    "t": 98.71,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कलाई का कैमरा हाथों और कपड़े की ओर करो।",
+    "en": "Turn the wrist camera toward your hands and the fabric."
+   },
+   {
+    "t": 99.63,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "सब ठीक है?",
+    "en": "Is everything okay?"
+   },
+   {
+    "t": 100.01,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 102.46,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "हाँ, अब कैमरा हाथों और कपड़े की ओर करें।",
+    "en": "Yes, now point the camera toward your hands and the fabric."
+   },
+   {
+    "t": 107.15,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 107.2,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "हाँ।",
+    "en": "Yes."
+   },
+   {
+    "t": 107.54,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 110.46,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "इसके बाद क्या करना है?",
+    "en": "What should I do next?"
+   },
+   {
+    "t": 113.79,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "अब कौन-सा काम करना है?",
+    "en": "What should I do next?"
+   },
+   {
+    "t": 114.48,
+    "who": "wearer",
+    "intent": "repeat",
+    "hi": "इसे क्या करूँ?",
+    "en": "What should I do with this?"
+   },
+   {
+    "t": 114.86,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 116.33,
+    "who": "assistant",
+    "kind": "repeat",
+    "hi": "अब कौन-सा काम करना है?",
+    "en": "What should I do next?"
+   },
+   {
+    "t": 120.31,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "ये बिखरा हुआ है, इसे करना है मुझे ठीक।",
+    "en": "It’s all messed up. I need to fix it."
+   },
+   {
+    "t": 134.69,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "ठीक है।",
+    "en": "All right."
+   },
+   {
+    "t": 136.6,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "बताओ।",
+    "en": "Tell me."
+   },
+   {
+    "t": 139.22,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 139.42,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "नीला बिछावन ढकने के लिए कपड़ा फैलाएँ।",
+    "en": "Spread the cloth over the blue bedding."
+   },
+   {
+    "t": 149.17,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "ये ठीक है?",
+    "en": "Is this okay?"
+   },
+   {
+    "t": 152.36,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "हाँ, अब आपके हाथ दिख रहे हैं।",
+    "en": "Yes, your hands are visible now."
+   },
+   {
+    "t": 158.1,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   }
+  ],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": [
+   {
+    "t": 8.24,
+    "code": "wrist_blurry",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 4.52
+   },
+   {
+    "t": 68.24,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "failed",
+    "seconds": 40.17
+   },
+   {
+    "t": 107.15,
+    "code": "wrist_away_from_grip",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 8.44
+   },
+   {
+    "t": 158.1,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 18.88
+   }
+  ]
+ },
+ {
+  "session": "20261208-113643-without",
+  "assistant_on": false,
+  "duration_s": 57.4,
+  "note": "WITHOUT assistant #1 – cloth folding, assistant off.",
+  "synthetic_test": false,
+  "conversation": [],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": []
+ },
+ {
+  "session": "20261208-113813-with",
+  "assistant_on": true,
+  "duration_s": 63.9,
+  "note": "WITH assistant short run: wrist off-target fix, object questions, barge-ins.",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 3.72,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 16.77,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 28.82,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कलाई वाला कैमरा हाथ की ओर करो।",
+    "en": "The wrist view shows only fabric. Please point it toward your hand."
+   },
+   {
+    "t": 31.78,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "ये क्या है?",
+    "en": "What is this?"
+   },
+   {
+    "t": 32.43,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 35.54,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "उह। ये क्या है? ये कौन सा कपड़ा है?",
+    "en": "Uh. What’s this? What kind of clothing is this?"
+   },
+   {
+    "t": 36.5,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यह कैमरे का दृश्य सुधारने का निर्देश है।",
+    "en": "It’s a request to adjust the camera view."
+   },
+   {
+    "t": 36.96,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 36.96,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 39.7,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "इस टाइप का।",
+    "en": "This type."
+   },
+   {
+    "t": 41.16,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यहाँ ग्रे कपड़ा और छपा हुआ कपड़ा है।",
+    "en": "There is gray fabric and patterned fabric here."
+   },
+   {
+    "t": 45.87,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "ओके।",
+    "en": "Okay."
+   },
+   {
+    "t": 47.49,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "ये कौन से कलर का कपड़ा है?",
+    "en": "What color is this clothing?"
+   },
+   {
+    "t": 48.9,
+    "who": "assistant",
+    "kind": "reminder",
+    "hi": "कलाई वाला कैमरा हाथ की ओर करो।",
+    "en": "The wrist view shows only fabric. Please point it toward your hand."
+   },
+   {
+    "t": 48.91,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 48.91,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 48.91,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 48.91,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 51.78,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यह पैटर्न वाला कपड़ा है।",
+    "en": "It is the patterned fabric."
+   },
+   {
+    "t": 55.49,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "ओके।",
+    "en": "Okay."
+   }
+  ],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": [
+   {
+    "t": 16.77,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 13.05
+   }
+  ]
+ },
+ {
+  "session": "20261208-221120-with-live-test",
+  "assistant_on": true,
+  "duration_s": 250.1,
+  "note": "SYNTHETIC end-to-end test: fake phones replay recorded footage + recorded Hindi lines through the real hub, Speko and OpenAI. Not a real recording.",
+  "synthetic_test": true,
+  "conversation": [
+   {
+    "t": 8.08,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "आज कौन सा काम कर रहे हो?",
+    "en": "What task are you doing today?"
+   },
+   {
+    "t": 10.98,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "मैं कपड़े फोल्ड कर रहा हूँ।",
+    "en": "I’m folding clothes."
+   },
+   {
+    "t": 13.77,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 17.86,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?",
+    "en": "Which things will you use for it?"
+   },
+   {
+    "t": 21.06,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "शर्ट, तौलिया, दुपट्टा और चादर।",
+    "en": "A shirt, a towel, a scarf, and a bedsheet."
+   },
+   {
+    "t": 25.07,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 29.15,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?",
+    "en": "When it is done, where and how will things be kept?"
+   },
+   {
+    "t": 33.34,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "सारे फोल्ड कपड़े बाईं तरफ एक के ऊपर एक रखूँगा।",
+    "en": "I’ll stack all the folded clothes on the left."
+   },
+   {
+    "t": 37.5,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 64.84,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 65.82,
+    "who": "wearer",
+    "intent": "repeat",
+    "hi": "रुको, क्या बोला?",
+    "en": "Wait, what did you say?"
+   },
+   {
+    "t": 66.2,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 68.22,
+    "who": "assistant",
+    "kind": "repeat",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 72.38,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 134.71,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कलाई वाला कैमरा ढका है। खोल दो।",
+    "en": "The wrist camera is covered. Uncover it."
+   },
+   {
+    "t": 139.24,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 170.82,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "यह कौन-सा कपड़ा है?",
+    "en": "What kind of fabric is this?"
+   },
+   {
+    "t": 177.16,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यह धूसर मुड़ा कपड़ा है; इसका प्रकार साफ़ नहीं दिखता।",
+    "en": "It is a folded gray garment; its exact type is unclear."
+   },
+   {
+    "t": 183.14,
+    "who": "assistant",
+    "kind": "review",
+    "hi": "ये कपड़ा अलग रखना है?",
+    "en": "Is this gray garment meant to stay here, apart from the stack?"
+   },
+   {
+    "t": 185.98,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "नहीं, यह गलत है। जल्दी में था।",
+    "en": "No, that’s wrong. I was in a hurry."
+   },
+   {
+    "t": 191.53,
+    "who": "assistant",
+    "kind": "followup",
+    "hi": "तो सही तरीका क्या है?",
+    "en": "Then what is the right way?"
+   },
+   {
+    "t": 191.56,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 193.08,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "इसके बाद क्या करना है?",
+    "en": "What should I do next?"
+   },
+   {
+    "t": 194.85,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, लिख लिया। धन्यवाद।",
+    "en": "Okay, noted. Thank you."
+   },
+   {
+    "t": 195.2,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 196.86,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "इसे बाईं तरफ स्टैक पर रखना है। मैं दिखाता हूँ।",
+    "en": "Put it on the stack on the left. I’ll show you."
+   },
+   {
+    "t": 210.78,
+    "who": "wearer",
+    "intent": "snooze",
+    "hi": "बाद में।",
+    "en": "Later."
+   },
+   {
+    "t": 212.43,
+    "who": "assistant",
+    "kind": "snooze_ack",
+    "hi": "ठीक है, बाद में।",
+    "en": "Okay, later."
+   }
+  ],
+  "low_confidence": [
+   {
+    "t": 173.46,
+    "code": "placed_apart",
+    "what_en": "The folded gray garment is resting near the bed center, apart from the stack on the left.",
+    "video_span": [
+     161.14,
+     173.46
+    ],
+    "step_confidence": 0.3
+   }
+  ],
+  "reviews": [
+   {
+    "t": 194.85,
+    "code": "placed_apart",
+    "doubt_en": "The folded gray garment is resting near the bed center, apart from the stack on the left.",
+    "video_span": [
+     161.14,
+     173.46
+    ],
+    "asked_hi": "ये कपड़ा अलग रखना है?",
+    "asked_en": "Is this gray garment meant to stay here, apart from the stack?",
+    "verdict": "hurry",
+    "reason": "They were in a hurry.",
+    "correct_way": null,
+    "confidence": "confirmed_wrong",
+    "statements": [
+     {
+      "t": [
+       185.98,
+       189.2
+      ],
+      "asked_en": "Is this gray garment meant to stay here, apart from the stack?",
+      "said_hi": "नहीं, यह गलत है। जल्दी में था।",
+      "said_en": null
+     },
+     {
+      "t": [
+       193.08,
+       193.31
+      ],
+      "asked_en": "Then what is the right way?",
+      "said_hi": "इसके बाद क्या करना है?",
+      "said_en": null
+     }
+    ]
+   }
+  ],
+  "task_context": [
+   {
+    "t": 16.16,
+    "key": "task",
+    "value": "I am folding clothes.",
+    "said_hi": "मैं कपड़े फोल्ड कर रहा हूँ।"
+   },
+   {
+    "t": 27.05,
+    "key": "items",
+    "value": "शर्ट, तौलिया, दुपट्टा और चादर।",
+    "said_hi": "शर्ट, तौलिया, दुपट्टा और चादर।"
+   },
+   {
+    "t": 39.74,
+    "key": "done_state",
+    "value": "They will stack all folded clothes on the left.",
+    "said_hi": "सारे फोल्ड कपड़े बाईं तरफ एक के ऊपर एक रखूँगा।"
+   }
+  ],
+  "objects": [
+   {
+    "t": 177.16,
+    "asked_hi": "यह कौन-सा कपड़ा है?",
+    "object": {
+     "name": "gray folded garment",
+     "kind": "garment, type unclear",
+     "colour": "gray",
+     "pattern_material": "appears plain; fabric type unclear",
+     "state": "folded",
+     "which_hand": "none",
+     "confidence": "medium"
+    }
+   }
+  ],
+  "requests": [
+   {
+    "t": 72.38,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 7.54
+   },
+   {
+    "t": 139.24,
+    "code": "wrist_blocked",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 4.53
+   }
+  ]
+ },
+ {
+  "session": "20261208-221752-with-live-test",
+  "assistant_on": true,
+  "duration_s": 250.1,
+  "note": "SYNTHETIC end-to-end test (second run, after fixes). Not a real recording.",
+  "synthetic_test": true,
+  "conversation": [
+   {
+    "t": 8.13,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "आज कौन सा काम कर रहे हो?",
+    "en": "What task are you doing today?"
+   },
+   {
+    "t": 11.03,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "मैं कपड़े फोल्ड कर रहा हूँ।",
+    "en": "I’m folding clothes."
+   },
+   {
+    "t": 13.79,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 17.93,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?",
+    "en": "Which things will you use for it?"
+   },
+   {
+    "t": 21.19,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "शर्ट, तौलिया, दुपट्टा और चादर।",
+    "en": "A shirt, a towel, a scarf, and a bedsheet."
+   },
+   {
+    "t": 25.26,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 29.26,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?",
+    "en": "When it is done, where and how will things be kept?"
+   },
+   {
+    "t": 33.51,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "सारे फोल्ड कपड़े बाईं तरफ एक के ऊपर एक रखूँगा।",
+    "en": "I’ll stack all the folded clothes on the left."
+   },
+   {
+    "t": 37.7,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 64.31,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 65.35,
+    "who": "wearer",
+    "intent": "repeat",
+    "hi": "रुको, क्या बोला?",
+    "en": "Wait, what did you say?"
+   },
+   {
+    "t": 65.73,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 67.8,
+    "who": "assistant",
+    "kind": "repeat",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 71.87,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 89.32,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "भूरे छाप वाला कपड़ा कौन सा है?",
+    "en": "Which clothing item is the brown patterned cloth?"
+   },
+   {
+    "t": 92.87,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "ये अलमारी में रखने के लिए हैं।",
+    "en": "These are for putting in the closet."
+   },
+   {
+    "t": 95.97,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 134.6,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कलाई वाला कैमरा ढका है। खोल दो।",
+    "en": "The wrist camera is covered. Uncover it."
+   },
+   {
+    "t": 139.14,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 170.79,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "ये कौन-सा कपड़ा है?",
+    "en": "What kind of fabric is this?"
+   },
+   {
+    "t": 176.03,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यह बिस्तर पर रखा धूसर कपड़ा है।",
+    "en": "It’s the gray garment on the bed."
+   },
+   {
+    "t": 188.25,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 191.99,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "इसके बाद क्या करना है?",
+    "en": "What should I do next?"
+   },
+   {
+    "t": 194.31,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 196.66,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "ग्रे कपड़ा मोड़कर बाईं ओर रखें।",
+    "en": "Fold the gray garment and place it on the left."
+   },
+   {
+    "t": 210.83,
+    "who": "wearer",
+    "intent": "snooze",
+    "hi": "बाद में।",
+    "en": "Later."
+   },
+   {
+    "t": 212.63,
+    "who": "assistant",
+    "kind": "snooze_ack",
+    "hi": "ठीक है, बाद में।",
+    "en": "Okay, later."
+   }
+  ],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [
+   {
+    "t": 15.72,
+    "key": "task",
+    "value": "Folding clothes",
+    "said_hi": "मैं कपड़े फोल्ड कर रहा हूँ।"
+   },
+   {
+    "t": 27.39,
+    "key": "items",
+    "value": "Shirt, towel, scarf, and bedsheet.",
+    "said_hi": "शर्ट, तौलिया, दुपट्टा और चादर।"
+   },
+   {
+    "t": 39.78,
+    "key": "done_state",
+    "value": "I’ll stack all the folded clothes on the left.",
+    "said_hi": "सारे फोल्ड कपड़े बाईं तरफ एक के ऊपर एक रखूँगा।"
+   }
+  ],
+  "objects": [
+   {
+    "t": 176.03,
+    "asked_hi": "ये कौन-सा कपड़ा है?",
+    "object": {
+     "name": "gray garment",
+     "kind": "clothing item, exact type unclear",
+     "colour": "gray",
+     "pattern_material": "plain-looking fabric; material unclear",
+     "state": "partly folded on the bed",
+     "which_hand": "none",
+     "confidence": "medium"
+    }
+   }
+  ],
+  "requests": [
+   {
+    "t": 71.87,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 7.56
+   },
+   {
+    "t": 139.14,
+    "code": "wrist_blocked",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 4.54
+   },
+   {
+    "t": 194.31,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 6.06
+   }
+  ]
+ },
+ {
+  "session": "20261208-225958-without",
+  "assistant_on": false,
+  "duration_s": 92.3,
+  "note": "WITHOUT assistant #2 – cloth folding with deliberate slips, assistant off.",
+  "synthetic_test": false,
+  "conversation": [],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": []
+ },
+ {
+  "session": "20261208-230520-with",
+  "assistant_on": true,
+  "duration_s": 176.6,
+  "note": "WITH: opening questions, hand fix, 'ये क्या है?'. Found: hand-detector nagging, thrown cloths not asked.",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 8.19,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "आज कौन सा काम कर रहे हो?",
+    "en": "What task are you doing today?"
+   },
+   {
+    "t": 11.15,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "उह, क्लोथ को समेट रहा हूँ।",
+    "en": "I’m folding the clothes."
+   },
+   {
+    "t": 14.91,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "फोल्ड कर रहा हूँ।",
+    "en": "I’m folding them."
+   },
+   {
+    "t": 14.98,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 15.29,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 16.75,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 20.98,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?",
+    "en": "Which things will you use for it?"
+   },
+   {
+    "t": 24.61,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "उह,",
+    "en": "Uh,"
+   },
+   {
+    "t": 26.54,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "टीशर्ट। और।",
+    "en": "A T-shirt. And."
+   },
+   {
+    "t": 29.44,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 29.66,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "ड्रेसिंग, ड्रेसिंग का, बस।",
+    "en": "Dressing, dressing, that’s it."
+   },
+   {
+    "t": 30.06,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 36.81,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?",
+    "en": "When it is done, where and how will things be kept?"
+   },
+   {
+    "t": 41.53,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "इन्हें शेल्फ में रखूँगा।",
+    "en": "I’ll put them on the shelf."
+   },
+   {
+    "t": 44.17,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 56.4,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 70.75,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 74.71,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "ये क्या है?",
+    "en": "What is this?"
+   },
+   {
+    "t": 79.74,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यह लाल-सफेद चौखाने वाला कपड़ा है।",
+    "en": "It’s a red-and-white checked cloth."
+   },
+   {
+    "t": 126.7,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कलाई वाला कैमरा हाथ और कपड़े पर करो।",
+    "en": "Please aim the wrist camera at your hand and cloth."
+   },
+   {
+    "t": 146.86,
+    "who": "assistant",
+    "kind": "reminder",
+    "hi": "कलाई वाला कैमरा हाथ और कपड़े पर करो।",
+    "en": "Please aim the wrist camera at your hand and cloth."
+   },
+   {
+    "t": 153.05,
+    "who": "wearer",
+    "intent": "done",
+    "hi": "ठीक है।",
+    "en": "All right."
+   },
+   {
+    "t": 171.57,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 173.71,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   }
+  ],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [
+   {
+    "t": 16.89,
+    "key": "task",
+    "value": "I’m gathering up the cloth.",
+    "said_hi": "उह, क्लोथ को समेट रहा हूँ।"
+   },
+   {
+    "t": 29.44,
+    "key": "items",
+    "value": "उह,",
+    "said_hi": "उह,"
+   },
+   {
+    "t": 45.4,
+    "key": "done_state",
+    "value": "इन्हें शेल्फ में रखूँगा।",
+    "said_hi": "इन्हें शेल्फ में रखूँगा।"
+   }
+  ],
+  "objects": [
+   {
+    "t": 79.74,
+    "asked_hi": "ये क्या है?",
+    "object": {
+     "name": "red and white checked cloth",
+     "kind": "cloth",
+     "colour": "red and white",
+     "pattern_material": "checked pattern; fabric, exact material unclear",
+     "state": "partly gathered and held up",
+     "which_hand": "left",
+     "confidence": "medium"
+    }
+   }
+  ],
+  "requests": [
+   {
+    "t": 70.75,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 14.35
+   },
+   {
+    "t": 167.03,
+    "code": "wrist_off_target",
+    "kind": "correction",
+    "outcome": "failed",
+    "seconds": 40.33
+   }
+  ]
+ },
+ {
+  "session": "20261208-232902-with",
+  "assistant_on": true,
+  "duration_s": 180.2,
+  "note": "WITH slips test: cloth dropped on the floor → asked → 'by mistake' → right way recorded.",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 8.01,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "आज कौन सा काम कर रहे हो?",
+    "en": "What task are you doing today?"
+   },
+   {
+    "t": 11.29,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "आज मैं कपड़े चकोत रहा हूँ।",
+    "en": "Today I’m folding clothes."
+   },
+   {
+    "t": 14.16,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 18.31,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?",
+    "en": "Which things will you use for it?"
+   },
+   {
+    "t": 22.67,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "बेसिकली तो हैंड्स और शेल्फ का यूज़ करूँगा। ये बाद में।",
+    "en": "Basically, I’ll use my hands and the shelf. This one later."
+   },
+   {
+    "t": 28.47,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 28.69,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "पहले कपड़े तो चकोत लो।",
+    "en": "First, fold the clothes."
+   },
+   {
+    "t": 28.99,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 35.13,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?",
+    "en": "When it is done, where and how will things be kept?"
+   },
+   {
+    "t": 39.75,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "शेल्फ मैं रखूँगा, एक जगह।",
+    "en": "I’ll put it on the shelf, in one place."
+   },
+   {
+    "t": 43.15,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 60.25,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कपड़ा और हाथ कैमरे में रखो।",
+    "en": "Please keep the cloth and your hands in the head camera view."
+   },
+   {
+    "t": 63.01,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 75.34,
+    "who": "assistant",
+    "kind": "review",
+    "hi": "गुलाबी कपड़ा यहीं रखना है?",
+    "en": "Is the pink cloth meant to stay here on the floor?"
+   },
+   {
+    "t": 79.84,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "नहीं, वो गलती से गिर गया।",
+    "en": "No, that fell by accident."
+   },
+   {
+    "t": 85.14,
+    "who": "assistant",
+    "kind": "followup",
+    "hi": "तो सही तरीका क्या है?",
+    "en": "Then what is the right way?"
+   },
+   {
+    "t": 88.1,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "सही तरीका है इसे उठा के वापस मैं चकोत के वापस रख दूँगा।",
+    "en": "The right way is to pick it up and put it back in the closet."
+   },
+   {
+    "t": 95.07,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "स्टैक में।",
+    "en": "In a stack."
+   },
+   {
+    "t": 95.29,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, लिख लिया। धन्यवाद।",
+    "en": "Okay, noted. Thank you."
+   },
+   {
+    "t": 95.37,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   }
+  ],
+  "low_confidence": [
+   {
+    "t": 71.29,
+    "code": "hygiene_safety",
+    "what_en": "The pink patterned garment is on the floor.",
+    "video_span": [
+     55.12,
+     71.29
+    ],
+    "step_confidence": 0.2
+   },
+   {
+    "t": 162.32,
+    "code": "placed_apart",
+    "what_en": "The folded pink garment is lying apart from the other clothes on the bed.",
+    "video_span": [
+     152.03,
+     162.32
+    ],
+    "step_confidence": 0.3
+   }
+  ],
+  "reviews": [
+   {
+    "t": 95.29,
+    "code": "hygiene_safety",
+    "doubt_en": "The pink patterned garment is on the floor.",
+    "video_span": [
+     55.12,
+     71.29
+    ],
+    "asked_hi": "गुलाबी कपड़ा यहीं रखना है?",
+    "asked_en": "Is the pink cloth meant to stay here on the floor?",
+    "verdict": "wrong",
+    "reason": "It fell by accident",
+    "correct_way": "Pick it up and put it back on the shelf.",
+    "confidence": "confirmed_wrong_with_fix",
+    "statements": [
+     {
+      "t": [
+       79.84,
+       82.3
+      ],
+      "asked_en": "Is the pink cloth meant to stay here on the floor?",
+      "said_hi": "नहीं, वो गलती से गिर गया।",
+      "said_en": null
+     },
+     {
+      "t": [
+       88.1,
+       93.56
+      ],
+      "asked_en": "Then what is the right way?",
+      "said_hi": "सही तरीका है इसे उठा के वापस मैं चकोत के वापस रख दूँगा।",
+      "said_en": "I’ll pick it up and put it back on the shelf."
+     }
+    ]
+   },
+   {
+    "t": 180.22,
+    "code": "placed_apart",
+    "doubt_en": "The folded pink garment is lying apart from the other clothes on the bed.",
+    "video_span": [
+     152.03,
+     162.32
+    ],
+    "asked_hi": null,
+    "asked_en": null,
+    "verdict": null,
+    "reason": null,
+    "correct_way": null,
+    "confidence": "low",
+    "statements": []
+   }
+  ],
+  "task_context": [
+   {
+    "t": 16.34,
+    "key": "task",
+    "value": "आज मैं कपड़े चकोत रहा हूँ।",
+    "said_hi": "आज मैं कपड़े चकोत रहा हूँ।"
+   },
+   {
+    "t": 30.34,
+    "key": "items",
+    "value": "बेसिकली तो हैंड्स और शेल्फ का यूज़ करूँगा। ये बाद में।",
+    "said_hi": "बेसिकली तो हैंड्स और शेल्फ का यूज़ करूँगा। ये बाद में।"
+   },
+   {
+    "t": 32.86,
+    "key": "items",
+    "value": "बेसिकली तो हैंड्स और शेल्फ का यूज़ करूँगा। ये बाद में।; पहले कपड़े तो चकोत लो।",
+    "said_hi": "पहले कपड़े तो चकोत लो।"
+   },
+   {
+    "t": 44.89,
+    "key": "done_state",
+    "value": "They will put the clothes on a shelf, in one place.",
+    "said_hi": "शेल्फ मैं रखूँगा, एक जगह।"
+   }
+  ],
+  "objects": [],
+  "requests": [
+   {
+    "t": 63.01,
+    "code": "action_out_of_frame",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 2.76
+   }
+  ]
+ },
+ {
+  "session": "20261208-234433-with",
+  "assistant_on": true,
+  "duration_s": 121.2,
+  "note": "WITH – BROKEN: the head phone froze its camera and mic after ~30 s, so nothing was heard. Led to the freeze watchdog + alarm.",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 3.58,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 23.66,
+    "who": "assistant",
+    "kind": "reminder",
+    "hi": "सिर नीचे करो, हाथ सामने रखो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 43.77,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "आज कौन सा काम कर रहे हो?",
+    "en": "What task are you doing today?"
+   },
+   {
+    "t": 68.91,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?",
+    "en": "Which things will you use for it?"
+   },
+   {
+    "t": 94.07,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?",
+    "en": "When it is done, where and how will things be kept?"
+   },
+   {
+    "t": 119.27,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "कपड़े का काम सिर वाले दृश्य में लाओ",
+    "en": "The cloth work is outside the head view. Please bring your hands into the middle of the head view."
+   },
+   {
+    "t": 119.72,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   }
+  ],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": [
+   {
+    "t": 43.77,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "failed",
+    "seconds": 40.19
+   }
+  ]
+ },
+ {
+  "session": "20261209-092319-with",
+  "assistant_on": true,
+  "duration_s": 33.2,
+  "note": "Started and stopped after 33 s (setup check) – no content.",
+  "synthetic_test": false,
+  "conversation": [],
+  "low_confidence": [],
+  "reviews": [],
+  "task_context": [],
+  "objects": [],
+  "requests": []
+ },
+ {
+  "session": "20261209-092430-with",
+  "assistant_on": true,
+  "duration_s": 177.1,
+  "note": "WITH stacking test: opening questions, clothes kept apart → asked + follow-up, half-folded cloth on the stack → 'wrong' + right way, object question.",
+  "synthetic_test": false,
+  "conversation": [
+   {
+    "t": 3.63,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 15.42,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 19.14,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "ओके।",
+    "en": "Okay."
+   },
+   {
+    "t": 19.44,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "आज कौन सा काम कर रहे हो?",
+    "en": "What task are you doing today?"
+   },
+   {
+    "t": 19.46,
+    "who": "event",
+    "hi": "",
+    "en": "barge-in: wearer talked → assistant stopped"
+   },
+   {
+    "t": 22.11,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "ठीक है।",
+    "en": "All right."
+   },
+   {
+    "t": 22.86,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 27.73,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इसमें कौन कौन सी चीज़ें इस्तेमाल करोगे?",
+    "en": "Which things will you use for it?"
+   },
+   {
+    "t": 31.57,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "उह, आज का थोड़ा जब बोल रहा हूँ, उसके लिए मैं हाथ का और कपड़ों का यूज़ ही करना है।",
+    "en": "Uh, while I’m talking about today, I’ll just use my hands and the clothes."
+   },
+   {
+    "t": 38.38,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 42.54,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "काम पूरा होने पर चीज़ें कहाँ और कैसे रखोगे?",
+    "en": "When it is done, where and how will things be kept?"
+   },
+   {
+    "t": 46.56,
+    "who": "wearer",
+    "intent": "hesitation",
+    "hi": "उह।",
+    "en": "Uh."
+   },
+   {
+    "t": 48.35,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "सारा काम पूरे करने पर इन्हें अलमीरा में रखूँगा।",
+    "en": "Once all the work is done, I’ll put these in the wardrobe."
+   },
+   {
+    "t": 51.91,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 67.68,
+    "who": "assistant",
+    "kind": "question",
+    "hi": "इन कपड़ों का क्या करना है? तैयार कपड़े कहाँ रखने हैं?",
+    "en": "What are you doing with these clothes, and where should the finished ones go?"
+   },
+   {
+    "t": 73.25,
+    "who": "wearer",
+    "intent": "hesitation",
+    "hi": "उह, उह।",
+    "en": "Uh, uh."
+   },
+   {
+    "t": 75.02,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "तैयार कपड़ों को एक ही प्लेस पर रखना है। ये मैंने जल्दीबाज़ी में इधर रख दिया।",
+    "en": "The finished clothes should all go in one place. I put this here in a hurry."
+   },
+   {
+    "t": 81.24,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, समझ गया।",
+    "en": "Okay, got it."
+   },
+   {
+    "t": 85.2,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "वापस से इसे रख दिया।",
+    "en": "I put it back again."
+   },
+   {
+    "t": 88.66,
+    "who": "wearer",
+    "intent": "question",
+    "hi": "ये क्या है?",
+    "en": "What is this?"
+   },
+   {
+    "t": 92.71,
+    "who": "assistant",
+    "kind": "reply",
+    "hi": "यह लाल-सफेद चेक वाला कपड़ा है।",
+    "en": "It is a red-and-white checked cloth."
+   },
+   {
+    "t": 96.84,
+    "who": "assistant",
+    "kind": "review",
+    "hi": "ये कपड़े एक जगह रखने हैं?",
+    "en": "Should these folded clothes be kept together in one place?"
+   },
+   {
+    "t": 101.47,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "हाँ।",
+    "en": "Yes."
+   },
+   {
+    "t": 104.3,
+    "who": "assistant",
+    "kind": "followup",
+    "hi": "तो सही तरीका क्या है?",
+    "en": "Then what is the right way?"
+   },
+   {
+    "t": 107.82,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "इन्हें इस पैक में एक जगह ऐसे रखने का, जो ये रखे पड़े हैं। 1, 2, 3, ऐसे इस पैक में।",
+    "en": "I’ll put these together in this pack, like this: one, two, three."
+   },
+   {
+    "t": 117.1,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, लिख लिया। धन्यवाद।",
+    "en": "Okay, noted. Thank you."
+   },
+   {
+    "t": 121.14,
+    "who": "wearer",
+    "intent": "other",
+    "hi": "और।",
+    "en": "And."
+   },
+   {
+    "t": 144.73,
+    "who": "assistant",
+    "kind": "correction",
+    "hi": "हाथ नहीं दिख रहे। सिर थोड़ा नीचे करो।",
+    "en": "I can't see your hands. Lower your head a little."
+   },
+   {
+    "t": 154.82,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "बढ़िया, धन्यवाद।",
+    "en": "Great, thank you."
+   },
+   {
+    "t": 158.85,
+    "who": "assistant",
+    "kind": "review",
+    "hi": "ये कपड़ा अभी ऐसे छोड़ना ठीक है?",
+    "en": "Is it right to leave this checked cloth here unfinished for now?"
+   },
+   {
+    "t": 162.26,
+    "who": "wearer",
+    "intent": "answer",
+    "hi": "नहीं, नहीं, ऐसे रखना ठीक नहीं है। ये मैंने गलती से इसके ऊपर ऐसे रख दिया। इसे फोल्ड करके रखना।",
+    "en": "No, no, it’s not right to put it like this. I accidentally put it on top. Fold it before putting it away."
+   },
+   {
+    "t": 170.38,
+    "who": "assistant",
+    "kind": "ack",
+    "hi": "ठीक है, लिख लिया। धन्यवाद।",
+    "en": "Okay, noted. Thank you."
+   }
+  ],
+  "low_confidence": [
+   {
+    "t": 90.56,
+    "code": "placed_apart",
+    "what_en": "The folded gray and pink clothes are lying separately on the bed.",
+    "video_span": [
+     82.14,
+     90.56
+    ],
+    "step_confidence": 0.3
+   },
+   {
+    "t": 149.74,
+    "code": "left_unfinished",
+    "what_en": "red checked cloth",
+    "video_span": [
+     141.67,
+     149.74
+    ],
+    "step_confidence": 0.3
+   }
+  ],
+  "reviews": [
+   {
+    "t": 117.1,
+    "code": "placed_apart",
+    "doubt_en": "The folded gray and pink clothes are lying separately on the bed.",
+    "video_span": [
+     82.14,
+     90.56
+    ],
+    "asked_hi": "ये कपड़े एक जगह रखने हैं?",
+    "asked_en": "Should these folded clothes be kept together in one place?",
+    "verdict": "unsure",
+    "reason": null,
+    "correct_way": "Put the folded clothes together in one place in the pack.",
+    "confidence": "low",
+    "statements": [
+     {
+      "t": [
+       101.47,
+       102.87
+      ],
+      "asked_en": "Should these folded clothes be kept together in one place?",
+      "said_hi": "हाँ।",
+      "said_en": null
+     },
+     {
+      "t": [
+       107.82,
+       115.31
+      ],
+      "asked_en": "Then what is the right way?",
+      "said_hi": "इन्हें इस पैक में एक जगह ऐसे रखने का, जो ये रखे पड़े हैं। 1, 2, 3, ऐसे इस पैक में।",
+      "said_en": null
+     }
+    ]
+   },
+   {
+    "t": 170.38,
+    "code": "left_unfinished",
+    "doubt_en": "red checked cloth",
+    "video_span": [
+     141.67,
+     149.74
+    ],
+    "asked_hi": "ये कपड़ा अभी ऐसे छोड़ना ठीक है?",
+    "asked_en": "Is it right to leave this checked cloth here unfinished for now?",
+    "verdict": "wrong",
+    "reason": "Accidentally placed it on top of another cloth.",
+    "correct_way": "Fold it before putting it away.",
+    "confidence": "confirmed_wrong_with_fix",
+    "statements": [
+     {
+      "t": [
+       162.26,
+       168.96
+      ],
+      "asked_en": "Is it right to leave this checked cloth here unfinished for now?",
+      "said_hi": "नहीं, नहीं, ऐसे रखना ठीक नहीं है। ये मैंने गलती से इसके ऊपर ऐसे रख दिया। इसे फोल्ड करके रखना।",
+      "said_en": null
+     }
+    ]
+   }
+  ],
+  "task_context": [
+   {
+    "t": 22.86,
+    "key": "task",
+    "value": "ओके।",
+    "said_hi": "ओके।"
+   },
+   {
+    "t": 25.71,
+    "key": "task",
+    "value": "ओके।; ठीक है।",
+    "said_hi": "ठीक है।"
+   },
+   {
+    "t": 40.14,
+    "key": "items",
+    "value": "I’ll use my hands and the clothes.",
+    "said_hi": "उह, आज का थोड़ा जब बोल रहा हूँ, उसके लिए मैं हाथ का और कपड़ों का यूज़ ही करना है।"
+   },
+   {
+    "t": 53.54,
+    "key": "done_state",
+    "value": "सारा काम पूरे करने पर इन्हें अलमीरा में रखूँगा।",
+    "said_hi": "सारा काम पूरे करने पर इन्हें अलमीरा में रखूँगा।"
+   }
+  ],
+  "objects": [
+   {
+    "t": 92.71,
+    "asked_hi": "ये क्या है?",
+    "object": {
+     "name": "Red checked cloth",
+     "kind": "cloth",
+     "colour": "Red and white",
+     "pattern_material": "Checked and striped pattern; material unclear",
+     "state": "Partly folded and being held",
+     "which_hand": "right",
+     "confidence": "high"
+    }
+   }
+  ],
+  "requests": [
+   {
+    "t": 15.42,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 11.8
+   },
+   {
+    "t": 154.82,
+    "code": "head_no_hands",
+    "kind": "correction",
+    "outcome": "done",
+    "seconds": 10.09
+   }
+  ]
+ }
+]
