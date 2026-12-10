@@ -1,0 +1,122 @@
+[
+ {
+  "session": "20261208-232902-with",
+  "code": "hygiene_safety",
+  "doubt_en": "The pink patterned garment is on the floor.",
+  "video_span": [
+   55.12,
+   71.29
+  ],
+  "asked_hi": "गुलाबी कपड़ा यहीं रखना है?",
+  "asked_en": "Is the pink cloth meant to stay here on the floor?",
+  "verdict": "wrong",
+  "reason": "It fell by accident",
+  "correct_way": "Pick it up and put it back on the shelf.",
+  "confidence": "confirmed_wrong_with_fix",
+  "statements": [
+   {
+    "t": [
+     79.84,
+     82.3
+    ],
+    "asked_en": "Is the pink cloth meant to stay here on the floor?",
+    "said_hi": "नहीं, वो गलती से गिर गया।",
+    "said_en": null
+   },
+   {
+    "t": [
+     88.1,
+     93.56
+    ],
+    "asked_en": "Then what is the right way?",
+    "said_hi": "सही तरीका है इसे उठा के वापस मैं चकोत के वापस रख दूँगा।",
+    "said_en": "I’ll pick it up and put it back on the shelf."
+   }
+  ]
+ },
+ {
+  "session": "20261208-232902-with",
+  "code": "placed_apart",
+  "doubt_en": "The folded pink garment is lying apart from the other clothes on the bed.",
+  "video_span": [
+   152.03,
+   162.32
+  ],
+  "asked_hi": null,
+  "asked_en": null,
+  "verdict": null,
+  "reason": null,
+  "correct_way": null,
+  "confidence": "low",
+  "statements": []
+ },
+ {
+  "session": "20261209-092430-with",
+  "code": "placed_apart",
+  "doubt_en": "The folded gray and pink clothes are lying separately on the bed.",
+  "video_span": [
+   82.14,
+   90.56
+  ],
+  "asked_hi": "ये कपड़े एक जगह रखने हैं?",
+  "asked_en": "Should these folded clothes be kept together in one place?",
+  "verdict": "unsure",
+  "reason": null,
+  "correct_way": "Put the folded clothes together in one place in the pack.",
+  "confidence": "low",
+  "statements": [
+   {
+    "t": [
+     101.47,
+     102.87
+    ],
+    "asked_en": "Should these folded clothes be kept together in one place?",
+    "said_hi": "हाँ।",
+    "said_en": null
+   },
+   {
+    "t": [
+     107.82,
+     115.31
+    ],
+    "asked_en": "Then what is the right way?",
+    "said_hi": "इन्हें इस पैक में एक जगह ऐसे रखने का, जो ये रखे पड़े हैं। 1, 2, 3, ऐसे इस पैक में।",
+    "said_en": null
+   },
+   {
+    "t": [
+     121.14,
+     122.86
+    ],
+    "said_hi": "और।",
+    "said_en": null
+   }
+  ]
+ },
+ {
+  "session": "20261209-092430-with",
+  "code": "left_unfinished",
+  "doubt_en": "red checked cloth",
+  "video_span": [
+   141.67,
+   149.74
+  ],
+  "asked_hi": "ये कपड़ा अभी ऐसे छोड़ना ठीक है?",
+  "asked_en": "Is it right to leave this checked cloth here unfinished for now?",
+  "verdict": "wrong",
+  "reason": "Accidentally placed it on top of another cloth.",
+  "correct_way": "Fold it before putting it away.",
+  "confidence": "confirmed_wrong_with_fix",
+  "statements": [
+   {
+    "t": [
+     162.26,
+     168.96
+    ],
+    "asked_en": "Is it right to leave this checked cloth here unfinished for now?",
+    "said_hi": "नहीं, नहीं, ऐसे रखना ठीक नहीं है। ये मैंने गलती से इसके ऊपर ऐसे रख दिया। इसे फोल्ड करके रखना।",
+    "said_en": null
+   }
+  ]
+ }
+]

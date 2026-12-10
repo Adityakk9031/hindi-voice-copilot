@@ -1,0 +1,129 @@
+{
+ "study_set": {
+  "with_sessions": 8,
+  "without_sessions": 2,
+  "with_minutes": 17.1,
+  "without_minutes": 2.5,
+  "excluded": {
+   "20261208-003835-with": "started and stopped by mistake (2 s)",
+   "20261209-092319-with": "setup check, no task (33 s)",
+   "20261208-221120-with-live-test": "synthetic end-to-end test (fake phones)",
+   "20261208-221752-with-live-test": "synthetic end-to-end test (fake phones)"
+  },
+  "broken_but_kept": {
+   "20261208-234433-with": "head phone froze camera + mic after ~30 s"
+  },
+  "participants": 1,
+  "task": "folding / stacking clothes on a bed",
+  "dates": "8–9 Dec 2026"
+ },
+ "voice_loop": {
+  "assistant_utterances": 80,
+  "wearer_utterances_understood": 51,
+  "barge_ins_handled": 19,
+  "hesitations_kept_question_open": 2,
+  "questions_asked": 19,
+  "questions_answered": 16,
+  "questions_unanswered": 3
+ },
+ "labels": {
+  "semantic_labels_with": 32,
+  "semantic_labels_without": 0,
+  "labels_per_min_with": 1.87,
+  "task_context_items": 11,
+  "annotations": 12,
+  "objects_identified": 2
+ },
+ "low_confidence": {
+  "flagged": 4,
+  "asked": 4,
+  "answered": 3,
+  "verdict_given": 2,
+  "right_way_recorded": 3
+ },
+ "camera_corrections": {
+  "done": 11,
+  "failed": 3,
+  "open_at_end": 2,
+  "seconds_to_fix_p50": 10.09,
+  "seconds_to_fix_p90": 14.35
+ },
+ "camera_quality": {
+  "head_hands_pct": {
+   "with_median": 29.3,
+   "without_median": 23.5,
+   "with_range": [
+    17.5,
+    32.5
+   ],
+   "without_range": [
+    18.4,
+    28.7
+   ],
+   "with_sessions": 5,
+   "without_sessions": 2
+  },
+  "head_usable_pct": {
+   "with_median": 27.7,
+   "without_median": 22.5,
+   "with_range": [
+    17.3,
+    31.4
+   ],
+   "without_range": [
+    17.3,
+    27.7
+   ],
+   "with_sessions": 5,
+   "without_sessions": 2
+  },
+  "wrist_usable_pct": {
+   "with_median": 48.9,
+   "without_median": 43.4,
+   "with_range": [
+    34.1,
+    67.4
+   ],
+   "without_range": [
+    34.2,
+    52.5
+   ],
+   "with_sessions": 5,
+   "without_sessions": 2
+  },
+  "both_usable_pct": {
+   "with_median": 12.9,
+   "without_median": 10.9,
+   "with_range": [
+    9.2,
+    20.8
+   ],
+   "without_range": [
+    10.6,
+    11.2
+   ],
+   "with_sessions": 5,
+   "without_sessions": 2
+  }
+ },
+ "latency_s": {
+  "vision_p50": 4.21,
+  "vision_p90": 6.17,
+  "vision_n": 94,
+  "understand_p50": 1.75,
+  "understand_p90": 2.25,
+  "understand_n": 48,
+  "speech_end_to_reply_p50": 2.33,
+  "speech_end_to_reply_p90": 4.26,
+  "speech_end_to_ack_p50": 1.1,
+  "speech_end_to_ack_n": 12,
+  "end_of_turn_silence_s": 0.7,
+  "speech_end_to_transcript_p50": 1.08,
+  "speech_end_to_reply_n": 28
+ },
+ "cost": {
+  "openai_calls": 159,
+  "openai_usd": 0.048,
+  "openai_usd_per_min": 0.0028
+ }
+}

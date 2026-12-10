@@ -1,8 +1,90 @@
-# Voice co-pilot for live data collection
+# Voice in the loop: Hindi voice AI for egocentric data collection
 
-A Mac hub that watches a head camera and a wrist camera (two Android phones) while someone records manual work for robot learning. It notices when the footage is getting worse, tells the wearer in short Hindi what to change, asks about what the cameras can't see, checks that each request was carried out, and saves every exchange with timestamps next to the video.
+**A research prototype.** A person records household work for robot learning with two Android phones (head + wrist)
+and a MacBook Air. An assistant talks to them **in Hindi while they work**. It fixes the camera, asks what the task is,
+and when a step looks wrong, asks *"is this right?"* and *"what's the right way?"* Everything said is saved, with
+timestamps, next to the video.
 
-Design notes and reasoning: [PLAN.md](PLAN.md).
+**Research question:** how much of what a recording *can't* show (intent, mistakes, the correct method) can a live
+voice loop capture at the source, and what does it cost?
+
+📄 **[Full research report](research/REPORT.md)** · 🧯 **[Failure log](research/FAILURES.md)** ·
+📊 **[Data](research/data/)** · 🎥 **[Videos](https://adityakk9031.github.io/hindi-voice-copilot/)**
+
+## Key results
+
+8 real sessions with the assistant (17.1 min) vs 2 without (2.5 min) · 1 wearer · folding and stacking clothes · 8–9 Dec 2026
+
+| | Without voice | With voice |
+|---|---:|---:|
+| Labels from the wearer (task, answers, verdicts, right way, objects) | **0** | **32** |
+| Labels per minute (full pipeline, last 3 sessions) | 0 | **3.4** |
+| Doubtful steps flagged → asked → answered → right way saved | 0 | **4 → 4 → 3 → 3** |
+| Spoken camera corrections fixed and verified | 0 | **11** (3 failed) |
+| Median time to fix after a spoken request | – | **10.1 s** |
+| Hands visible in head camera (median % of seconds) | 23.5 % | 29.3 % (**no clear gain**) |
+| End of speech → acknowledgement (median) | – | **1.1 s** |
+| End of speech → Hindi transcript, Speko (median) | – | **1.1 s** |
+| Wearer talked over the assistant and it stopped (barge-ins) | – | **19** |
+| Vision/LLM cost | – | **≈ $0.17 per recorded hour** |
+
+**The main finding:** the value of voice is in the **labels**, not the footage. Raw video can't tell a dropped cloth
+from the method. With the voice loop, the same recording says *"it fell by mistake; pick it up and put it back on the
+shelf"*, in the wearer's own words, with the exact video span. Camera quality didn't measurably improve. The report
+explains why.
+
+![labels per session](research/figures/fig1_labels_per_session.png)
+
+![doubtful steps turned into ground truth](research/figures/fig2_low_confidence_funnel.png)
+
+![one session timeline](research/figures/fig6_session_timeline.png)
+
+More charts in the report: [camera quality](research/figures/fig3_camera_quality.png) ·
+[time to fix](research/figures/fig5_time_to_fix.png) · [latency of each stage](research/figures/fig4_latency.png).
+
+### Why this matters for data labelling
+
+| Label | Post-hoc annotator (pixels only) | Voice loop (at the source) |
+|---|---|---|
+| Task and where things belong | guessed | wearer's words, before starting |
+| Was this step a mistake? | can't tell a slip from the method | verdict from the person who did it |
+| Why | invisible | "जल्दी में था" ("I was in a hurry"), "गलती से गिर गया" ("it fell by mistake") |
+| The right way | invisible | saved in the wearer's words + video span |
+| Bad footage | found weeks later | spoken about in seconds, fix verified |
+
+The person who knows the task labels it while doing it, by speaking Hindi, with no reading, typing or annotation tool.
+
+### What went wrong (short version)
+
+The full list is in **[FAILURES.md](research/FAILURES.md)**:
+- The hand detector nagged about hands that were plainly visible (MediaPipe misses hands holding cloth).
+- Thrown cloths weren't asked about.
+- A flagged slip was never asked, because the session ended first.
+- "उह" ("uh") was saved as an answer.
+- "हाँ" ("yes") to a doubt question was parsed as *unsure*.
+- A phone froze and the assistant talked to nobody.
+- Hindi speech-to-text misheard everyday code-mixed speech.
+- We claimed a 0.4 s reply that measures at 1.1 s.
+
+Each entry gives the evidence, the cause, the fix, and whether the fix is verified.
+
+### Limits
+
+- One wearer (the author), one task, about 20 minutes, and many slips staged on purpose.
+- The WITHOUT condition is small.
+- The system changed between sessions.
+- Treat this as a working prototype with early measurements, not a controlled study. The next experiments are listed in the [report](research/REPORT.md#6-next-experiments).
+
+### Reproduce the numbers
+
+```bash
+uv run python tools/research_metrics.py
+```
+
+This reads `sessions/*/` (events.jsonl, quality.csv, meta.json, mic.wav) and writes `research/data/` and
+`research/figures/`. Raw sessions aren't in the repo because of size. The per-session numbers are in
+[research/data/sessions.csv](research/data/sessions.csv), and every conversation is in
+[deliverables/ALL_RECORDS.md](deliverables/ALL_RECORDS.md).
 
 ## Demo videos
 
@@ -29,6 +111,11 @@ with vs without, testing, honest limits.
 
 Every recording, conversation and low-confidence label in one place: [deliverables/ALL_RECORDS.md](deliverables/ALL_RECORDS.md) ·
 reports: [deliverables/](deliverables/README.md).
+
+# The system
+
+Hindi speech-to-text and text-to-speech: **Speko** (streaming). Scene and reply understanding: OpenAI vision LLM.
+Pixel checks: OpenCV + MediaPipe. Everything runs from a Python hub on a MacBook Air. Design notes: [PLAN.md](PLAN.md).
 
 ## How it fits together
 

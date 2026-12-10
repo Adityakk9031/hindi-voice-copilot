@@ -1,0 +1,15 @@
+session,seconds,outcome,code
+20261208-003713-with,11.55,done,action_out_of_frame
+20261208-003713-with,4.02,done,head_no_hands
+20261208-013910-with,2.51,done,grip_not_visible
+20261208-021557-with,4.52,done,wrist_blurry
+20261208-021557-with,40.17,failed,head_no_hands
+20261208-021557-with,8.44,done,wrist_away_from_grip
+20261208-021557-with,18.88,done,head_no_hands
+20261208-113813-with,13.05,done,head_no_hands
+20261208-230520-with,14.35,done,head_no_hands
+20261208-230520-with,40.33,failed,wrist_off_target
+20261208-232902-with,2.76,done,action_out_of_frame
+20261208-234433-with,40.19,failed,head_no_hands
+20261209-092430-with,11.8,done,head_no_hands
+20261209-092430-with,10.09,done,head_no_hands
