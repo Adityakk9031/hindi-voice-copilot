@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this project, its data or its ideas, please cite it as below."
+title: "Voice in the loop: Hindi voice AI for egocentric data collection"
+authors:
+  - family-names: "Singh"
+    given-names: "Aditya Kumar"
+repository-code: "https://github.com/Adityakk9031/hindi-voice-copilot"
+license: Apache-2.0
+date-released: 2026-12-11
+keywords:
+  - voice AI
+  - Hindi
+  - robot learning
+  - egocentric data collection
+  - data labeling

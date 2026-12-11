@@ -11,6 +11,9 @@ voice loop capture at the source, and what does it cost?
 📄 **[Full research report](research/REPORT.md)** · 🧯 **[Failure log](research/FAILURES.md)** ·
 📊 **[Data](research/data/)** · 🎥 **[Videos](https://adityakk9031.github.io/hindi-voice-copilot/)**
 
+> **Open source, credit required.** Code: [Apache-2.0](LICENSE) · research, data and videos: [CC BY 4.0](LICENSE-DATA.md).
+> If you use any part of this project, credit **Aditya Kumar Singh** and link this repository. See [License and credit](#license-and-credit).
+
 ## Key results
 
 8 real sessions with the assistant (17.1 min) vs 2 without (2.5 min) · 1 wearer · folding and stacking clothes · 8–9 Dec 2026
@@ -271,3 +274,22 @@ A new sensor is one more WebSocket client:
 3. It sends `[kind][float64 phone ms][payload]` packets.
 
 The hub syncs its clock the same way and records it under its role. A check in `quality.py` can then subscribe to it. Nothing else changes.
+
+## License and credit
+
+Copyright 2026 **Aditya Kumar Singh**.
+
+This project is open source, and **credit is required** for any use:
+
+| Part | License | What you must do |
+|---|---|---|
+| Source code (`copilot/`, `tools/`, `static/`) | [Apache License 2.0](LICENSE) | keep the [LICENSE](LICENSE) and [NOTICE](NOTICE) files, and mark what you changed |
+| Research report, figures, data, records, videos (`research/`, `deliverables/`, `docs/`, `PLAN.md`) | [CC BY 4.0](LICENSE-DATA.md) | credit the author, link this repo and the license, and say what you changed |
+
+**How to credit:** "Based on *Voice in the loop* by Aditya Kumar Singh,
+https://github.com/Adityakk9031/hindi-voice-copilot". For papers, use [CITATION.cff](CITATION.cff) (GitHub's
+"Cite this repository" button).
+
+Using the code, data or results without credit breaks these licenses. If you build on the design or the findings,
+please cite the project as well.
+
