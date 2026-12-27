@@ -7,6 +7,7 @@ Synthetic end-to-end tests and empty starts are excluded from the study set and 
 """
 import csv
 import json
+import shutil
 import statistics
 import sys
 import wave
@@ -21,6 +22,7 @@ from analyze import event_stats, load, quality_stats  # noqa: E402
 
 OUT = ROOT / "research"
 DATA, FIG = OUT / "data", OUT / "figures"
+PAGES_FIG = ROOT / "docs" / "img" / "charts"
 
 EXCLUDED = {
     "20261208-003835-with": "started and stopped by mistake (2 s)",
@@ -250,6 +252,8 @@ def _style(ax, title, sub=None):
 
 def _save(fig, name):
     fig.savefig(FIG / name, dpi=200, bbox_inches="tight", facecolor="white")
+    PAGES_FIG.mkdir(parents=True, exist_ok=True)
+    shutil.copy(FIG / name, PAGES_FIG / name)   # GitHub Pages can only serve files under docs/
 
 
 def figures(rows, with_, without, fixes, vis, und, gaps, s):

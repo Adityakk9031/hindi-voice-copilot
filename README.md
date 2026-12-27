@@ -11,6 +11,8 @@ voice loop capture at the source, and what does it cost?
 📄 **[Full research report](research/REPORT.md)** · 🧯 **[Failure log](research/FAILURES.md)** ·
 📊 **[Data](research/data/)** · 🎥 **[Videos](https://adityakk9031.github.io/hindi-voice-copilot/)**
 
+**Pictures or videos not loading?** See all [videos and charts on one page](https://adityakk9031.github.io/hindi-voice-copilot/).
+
 > **Open source, credit required.** Code: [Apache-2.0](LICENSE) · research, data and videos: [CC BY 4.0](LICENSE-DATA.md).
 > If you use any part of this project, credit **Aditya Kumar Singh** and link this repository. See [License and credit](#license-and-credit).
 
@@ -123,17 +125,23 @@ Both recordings made with the assistant off, in full, then replays of the camera
 
 [![Without the assistant – play](docs/img/1_without_assistant.jpg)](https://adityakk9031.github.io/hindi-voice-copilot/#without)
 
+**[▶ Play video: Without the assistant](https://adityakk9031.github.io/hindi-voice-copilot/#without)**
+
 ### 2 · With the assistant (5:12)
 Camera fix + opening questions; folded clothes kept apart → low confidence → "is this right?" → "what is the right way?";
 cloth dropped on the floor; half-folded cloth on the stack; "ये क्या है?" ("what is this?"); barge-in.
 
 [![With the assistant – play](docs/img/2_with_assistant.jpg)](https://adityakk9031.github.io/hindi-voice-copilot/#with)
 
+**[▶ Play video: With the assistant](https://adityakk9031.github.io/hindi-voice-copilot/#with)**
+
 ### 3 · Explanation (5:10)
 Narrated: the problem, setup, how it behaves, three real examples with the original sound, what gets saved, results,
 with vs without, testing, honest limits.
 
 [![Explanation – play](docs/img/3_explanation.jpg)](https://adityakk9031.github.io/hindi-voice-copilot/#explain)
+
+**[▶ Play video: Explanation](https://adityakk9031.github.io/hindi-voice-copilot/#explain)**
 
 Every recording, conversation and low-confidence label in one place: [deliverables/ALL_RECORDS.md](deliverables/ALL_RECORDS.md) ·
 reports: [deliverables/](deliverables/README.md).
