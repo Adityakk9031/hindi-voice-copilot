@@ -27,16 +27,16 @@
   "questions_unanswered": 3
  },
  "labels": {
-  "semantic_labels_with": 32,
+  "semantic_labels_with": 14,
   "semantic_labels_without": 0,
-  "labels_per_min_with": 1.87,
-  "task_context_items": 11,
-  "annotations": 12,
+  "labels_per_min_with": 0.82,
+  "usable_answers": 9,
+  "doubtful_steps_answered": 3,
   "objects_identified": 2
  },
  "low_confidence": {
   "flagged": 4,
-  "asked": 4,
+  "asked": 3,
   "answered": 3,
   "verdict_given": 2,
   "right_way_recorded": 3

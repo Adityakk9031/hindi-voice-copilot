@@ -62,15 +62,17 @@ real failure and is reported as one.
 
 | | Without assistant | With assistant |
 |---|---:|---:|
-| Labels from the wearer | **0** | **32** |
-| …task context (task, items, where things go) | 0 | 11 |
-| …answers to questions | 0 | 12 |
-| …low-confidence reviews (verdict + right way) | 0 | 4 |
-| …objects identified on request | 0 | 2 |
-| Labels per minute (all 8 sessions) | 0 | 1.9 |
-| Labels per minute (last 3 sessions, full pipeline) | 0 | **3.4** |
+| Distinct labels | **0** | **14** |
+| …usable answers from the wearer (task, items, where things go, other questions) | 0 | 9 |
+| …doubtful steps the wearer explained | 0 | 3 |
+| …objects named by the vision model when the wearer asked | 0 | 2 |
+| Labels per minute (all 8 sessions) | 0 | 0.8 |
+| Labels per minute (3 sessions with the full pipeline) | 0 | **1.5** |
 
-Every label carries its video span and the speaker's exact Hindi words. Early sessions show 0 because the
+Each question counts once, and answers made only of filler ("उह", "ओके") don't count. An earlier version of this
+report said 32 labels (see failure F13). The WITHOUT value is 0 by design, because nobody asks anything there.
+
+Every label is stored with its video span and the wearer's Hindi words as transcribed. Early sessions show 0 because the
 labelling pipeline didn't exist yet. Those sessions only tested camera corrections and talking.
 
 ### RQ2 · Doubtful steps → ground truth
@@ -84,7 +86,7 @@ labelling pipeline didn't exist yet. Those sessions only tested camera correctio
 | 9 Dec 09:24 | folded clothes in two places | "ये कपड़े एक जगह रखने हैं?" ("should these clothes be kept in one place?") | "हाँ।" ("yes") … "इन्हें इस पैक में एक जगह…" ("in this pack, in one place…") | **unsure** (see failure F6) · *put the folded clothes together* |
 | 9 Dec 09:24 | half-folded cloth on the stack | "ये कपड़ा अभी ऐसे छोड़ना ठीक है?" ("is it okay to leave this cloth like this for now?") | "नहीं, नहीं… गलती से… इसे फोल्ड करके रखना।" ("no, no… by mistake… fold it before putting it down") | wrong · *fold it before putting it away* |
 
-All 4 flagged moments were asked about and 3 were answered. For each of those 3, the wearer's right way was saved
+3 of the 4 flagged moments were asked about, and all 3 were answered. For each of them, the wearer's right way was saved
 in their own words, next to the exact video span of the slip. A post-hoc annotator watching the same footage sees a
 cloth on the floor. They can't know it was an accident, and they can't know what should have happened instead.
 
@@ -144,7 +146,7 @@ isn't included.
 |---|---|---|
 | What the task is and where things belong | guessed by the annotator | the wearer's own words, before they start |
 | Was this step a mistake? | can't tell a slip from the method | verdict from the person who did it |
-| Why it happened | invisible | "जल्दी में था" ("I was in a hurry"), "गलती से गिर गया" ("it fell by mistake") |
+| Why it happened | invisible | "जल्दीबाज़ी में इधर रख दिया" ("I put it here in a hurry"), "गलती से गिर गया" ("it fell by mistake") |
 | What the right way is | invisible | saved in the wearer's words, with the video span |
 | What is this object? | annotator's guess | asked and answered during the recording |
 | Bad footage | found weeks later | spoken about within seconds, fix verified |

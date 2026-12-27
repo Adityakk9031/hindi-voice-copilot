@@ -66,6 +66,22 @@ def speech_end_gaps(sdir: Path, ev: list) -> list:
     return gaps
 
 
+FILLER = {"उह", "उम", "अं", "हम्म", "ओके", "ठीक", "है", "हाँ", "और"}
+
+
+def usable_answers(ev: list) -> int:
+    """Distinct questions the wearer answered with real content.
+
+    Opening answers are logged both as annotation and task_context, and late parts as annotation_more, so they are
+    grouped by request id and counted once. Answers made only of filler ("उह", "ओके। ठीक है।") are not labels."""
+    said = {}
+    for e in ev:
+        if e["type"] in ("annotation", "annotation_more"):
+            words = (w.strip(" ?।.!,") for w in (e.get("answer_hi") or "").split())
+            said.setdefault(e["request_id"], []).extend(w for w in words if w and w not in FILLER)
+    return sum(1 for words in said.values() if words)
+
+
 def session_row(sid: str):
     sdir = ROOT / "sessions" / sid
     q, ev, meta = load(sdir)
@@ -74,7 +90,9 @@ def session_row(sid: str):
     c = Counter(e["type"] for e in ev)
     reviews = es["reviews"]
     asked = [e for e in ev if e["type"] == "assistant" and e.get("kind") in ("question", "review", "followup")]
-    labels = es["annotations"] + c["task_context"] + c["object_identified"] + len(reviews) + c["annotation_more"]
+    answers = usable_answers(ev)
+    reviews_answered = sum(1 for r in reviews if r.get("statements"))
+    labels = answers + reviews_answered + c["object_identified"]
     dur = meta.get("duration_s") or fs.get("t") or 0
     return {
         "session": sid, "assistant_on": bool(meta.get("assistant_on")), "minutes": round(dur / 60, 2),
@@ -93,9 +111,9 @@ def session_row(sid: str):
         "questions_unanswered": es["questions_unanswered"],
         "hesitations_kept_open": sum(1 for e in ev if e["type"] == "wearer" and e.get("intent") == "hesitation"),
         "barge_ins": es["barge_ins"],
-        "task_context_items": c["task_context"], "annotations": es["annotations"],
-        "low_confidence_flagged": es["low_confidence"], "reviews": len(reviews),
-        "reviews_answered": sum(1 for r in reviews if r.get("statements")),
+        "usable_answers": answers,
+        "low_confidence_flagged": es["low_confidence"], "reviews_asked": sum(1 for r in reviews if r.get("asked_hi")),
+        "reviews_answered": reviews_answered,
         "reviews_with_verdict": sum(1 for r in reviews if r.get("verdict") in ("correct", "wrong", "hurry")),
         "reviews_with_right_way": sum(1 for r in reviews if r.get("correct_way")),
         "objects_identified": es["objects_identified"],
@@ -173,12 +191,12 @@ def main():
             "semantic_labels_with": tot(with_, "semantic_labels"),
             "semantic_labels_without": tot(without, "semantic_labels"),
             "labels_per_min_with": round(tot(with_, "semantic_labels") / tot(with_, "minutes"), 2),
-            "task_context_items": tot(with_, "task_context_items"),
-            "annotations": tot(with_, "annotations"),
+            "usable_answers": tot(with_, "usable_answers"),
+            "doubtful_steps_answered": tot(with_, "reviews_answered"),
             "objects_identified": tot(with_, "objects_identified"),
         },
         "low_confidence": {
-            "flagged": tot(with_, "low_confidence_flagged"), "asked": tot(with_, "reviews"),
+            "flagged": tot(with_, "low_confidence_flagged"), "asked": tot(with_, "reviews_asked"),
             "answered": tot(with_, "reviews_answered"),
             "verdict_given": tot(with_, "reviews_with_verdict"), "right_way_recorded": tot(with_, "reviews_with_right_way"),
         },
@@ -256,7 +274,7 @@ def figures(rows, with_, without, fixes, vis, und, gaps, s):
                       for r in order])
     ax.invert_yaxis()
     ax.set_xlim(0, max(vals) * 1.35)
-    ax.set_xlabel("labels from the wearer (task, items, answers, verdicts, right way, objects)", color=INK2)
+    ax.set_xlabel("distinct labels (usable answers, explained doubtful steps, objects named on request)", color=INK2)
     _style(ax, "Labels the recording carries beyond pixels, per session",
            f'with assistant: {s["labels"]["semantic_labels_with"]} labels in {s["study_set"]["with_minutes"]} min · '
            f'without: {s["labels"]["semantic_labels_without"]} · 1 wearer, clothes task, 8–9 Dec 2026')

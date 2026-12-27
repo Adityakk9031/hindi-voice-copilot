@@ -19,6 +19,8 @@ their `events.jsonl`.
 | F10 | Hindi speech-to-text mishears casual, code-mixed speech | several | ❌ open |
 | F11 | We claimed a "0.4 s" reply. Measured, it is 1.1 s | analysis, 11 Dec | ✅ corrected in the report |
 | F12 | Camera quality didn't measurably improve | analysis | ❌ open: a research finding |
+| F13 | We reported 32 labels. The correct count is 14 | analysis, 28 Dec | ✅ corrected in the report and script |
+| F14 | "ओके। ठीक है।" ("okay, all right") was saved as the task | 9 Dec 09:24 | ❌ open (left out of the count) |
 
 ---
 
@@ -101,3 +103,11 @@ The 0.4 s was the time *after the transcript*, not after the person stopped talk
 
 ### F12 · No measurable improvement in camera quality
 With the assistant, the median hands-visible share was 29 %, against 24 % without. The ranges overlap, and with this little data that's no measurable change. Individual corrections work (11 fixed and verified, median 10 s). But the biggest cause, the detector itself, isn't something the wearer can fix by moving. The value of the voice loop so far is in **labels**, not in **footage**.
+
+### F13 · Our own label count
+We first reported 32 labels and 3.4 per minute. The script counted each opening answer twice, because the log stores it as both `annotation` and `task_context`. It also counted late parts of an answer separately, answers that were only filler, and a doubtful step that was never asked about.
+**Change:** `tools/research_metrics.py` now counts each question once and ignores filler-only answers. The result is **14 distinct labels**, or 1.5 per minute in the 3 sessions with the full pipeline.
+
+### F14 · "Okay" saved as the task
+**Seen:** On 9 Dec the wearer said "ओके। ठीक है।" ("okay, all right") just as the assistant asked what the task was. It was saved as the answer, and the question wasn't asked again.
+**Next:** Treat acknowledgement-only replies like hesitations, so the question stays open.

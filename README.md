@@ -14,15 +14,37 @@ voice loop capture at the source, and what does it cost?
 > **Open source, credit required.** Code: [Apache-2.0](LICENSE) · research, data and videos: [CC BY 4.0](LICENSE-DATA.md).
 > If you use any part of this project, credit **Aditya Kumar Singh** and link this repository. See [License and credit](#license-and-credit).
 
+## What we found: the benefits
+
+A video shows a robot **what** a person did. Talking to the person while they work adds **what they meant, what went
+wrong, and the right way to do it**. These are the benefits we saw while recording a cloth-folding task:
+
+1. **Mistakes stop looking like the method.** A cloth fell on the floor. The assistant asked about it, and the
+   recording now says it fell by mistake and should go back on the shelf.
+2. **The right way is saved next to the mistake.** In all 3 doubtful steps it asked about, the wearer explained the
+   right way, and the answer is linked to that moment in the video.
+3. **Labelling happens during the work.** The person doing the task explains it by speaking Hindi, with no typing and
+   no annotation tool.
+4. **The goal is recorded too.** Before starting, the assistant asks what the task is and where things go when it's done.
+5. **Camera problems are caught on the spot.** 11 spoken corrections were fixed and checked, typically in about 10 seconds.
+6. **It runs on everyday devices:** two Android phones and a MacBook Air, plus cloud AI services. The vision and
+   language model cost about $0.17 per recorded hour (Hindi voice service not included).
+
+**How this could help robotics teams:** cut mistakes out of training data or use them as "don't do this" examples, pair
+each mistake with its correction, give models the goal along with the video, and leave less for annotators to guess.
+
+**Not proven yet:** no robot has been trained on this data, and we haven't measured savings in labelling time. This was
+one person, one task and about 20 minutes of recording. Overall camera quality didn't clearly improve.
+
 ## Key results
 
 8 real sessions with the assistant (17.1 min) vs 2 without (2.5 min) · 1 wearer · folding and stacking clothes · 8–9 Dec 2026
 
 | | Without voice | With voice |
 |---|---:|---:|
-| Labels from the wearer (task, answers, verdicts, right way, objects) | **0** | **32** |
-| Labels per minute (full pipeline, last 3 sessions) | 0 | **3.4** |
-| Doubtful steps flagged → asked → answered → right way saved | 0 | **4 → 4 → 3 → 3** |
+| Distinct labels (9 usable answers, 3 explained doubtful steps, 2 objects named on request) | **0** | **14** |
+| Labels per minute (3 sessions with the full pipeline) | 0 | **1.5** |
+| Doubtful steps flagged → asked → answered → right way saved | 0 | **4 → 3 → 3 → 3** |
 | Spoken camera corrections fixed and verified | 0 | **11** (3 failed) |
 | Median time to fix after a spoken request | – | **10.1 s** |
 | Hands visible in head camera (median % of seconds) | 23.5 % | 29.3 % (**no clear gain**) |
@@ -51,7 +73,7 @@ More charts in the report: [camera quality](research/figures/fig3_camera_quality
 |---|---|---|
 | Task and where things belong | guessed | wearer's words, before starting |
 | Was this step a mistake? | can't tell a slip from the method | verdict from the person who did it |
-| Why | invisible | "जल्दी में था" ("I was in a hurry"), "गलती से गिर गया" ("it fell by mistake") |
+| Why | invisible | "जल्दीबाज़ी में इधर रख दिया" ("I put it here in a hurry"), "गलती से गिर गया" ("it fell by mistake") |
 | The right way | invisible | saved in the wearer's words + video span |
 | Bad footage | found weeks later | spoken about in seconds, fix verified |
 
@@ -68,6 +90,7 @@ The full list is in **[FAILURES.md](research/FAILURES.md)**:
 - A phone froze and the assistant talked to nobody.
 - Hindi speech-to-text misheard everyday code-mixed speech.
 - We claimed a 0.4 s reply that measures at 1.1 s.
+- We first reported 32 labels. Counted properly, it is 14.
 
 Each entry gives the evidence, the cause, the fix, and whether the fix is verified.
 
